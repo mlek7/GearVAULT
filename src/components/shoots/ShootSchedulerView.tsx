@@ -191,10 +191,10 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Bookings & calendar
+          <span className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93]">
+            Bookings &amp; calendar
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5 font-display">
+          <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white mt-0.5 font-display">
             Shoots
           </h1>
         </div>
@@ -203,7 +203,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
         <button
           id="btn-schedule-shoot"
           onClick={handleOpenNewShoot}
-          className="inline-flex items-center gap-1.5 min-h-[44px] py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[44px] py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer shadow-xs"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>New Shoot</span>
@@ -211,17 +211,18 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
       </div>
 
       {/* Calendar Card: Collapsed to Week Strip by default, Tap to expand (Requirement 14) */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 mb-4 shadow-sm">
+      <div className="rounded-[28px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] p-4 mb-4 shadow-xs">
         {/* Calendar Header with Expand/Collapse toggle */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-display">
+            <span className="text-sm font-bold text-black dark:text-white font-display">
               {monthLabel} {yearLabel}
             </span>
             {selectedDate && (
               <button
+                type="button"
                 onClick={() => setSelectedDate(null)}
-                className="text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-white font-medium flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full cursor-pointer"
+                className="text-xs text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white font-medium flex items-center gap-1 bg-[#EBEBEB] dark:bg-[#1E1E1E] px-2.5 py-1 rounded-full cursor-pointer"
               >
                 <span>Clear filter</span>
                 <X className="w-3 h-3" />
@@ -231,8 +232,9 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
 
           <div className="flex items-center gap-1">
             <button
+              type="button"
               onClick={() => setIsCalendarExpanded(!isCalendarExpanded)}
-              className="px-2.5 py-1 min-h-[36px] rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1 min-h-[44px] rounded-full text-xs font-semibold text-black dark:text-white bg-[#EBEBEB] dark:bg-[#1E1E1E] hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex items-center gap-1 cursor-pointer"
             >
               <span>{isCalendarExpanded ? 'Week' : 'Month'}</span>
               {isCalendarExpanded ? (
@@ -245,15 +247,17 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
             {isCalendarExpanded && (
               <>
                 <button
+                  type="button"
                   onClick={prevMonth}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-[#EBEBEB] dark:hover:bg-[#1E1E1E] cursor-pointer"
                   aria-label="Previous month"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
+                  type="button"
                   onClick={nextMonth}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-[#EBEBEB] dark:hover:bg-[#1E1E1E] cursor-pointer"
                   aria-label="Next month"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -283,10 +287,10 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                         ? 'bg-[#FF2D20] text-white font-medium shadow-xs'
                         : isToday
                         ? 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white font-medium'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93] hover:bg-black/5 dark:hover:bg-white/5'
+                        : 'text-[#5E5E63] dark:text-[#8E8E93] hover:bg-black/5 dark:hover:bg-white/5'
                     }`}
                   >
-                    <span className="text-[10px] font-mono uppercase tracking-wider opacity-70">
+                    <span className="text-[11px] font-mono uppercase tracking-wider opacity-80">
                       {dayNames[d.getDay()]}
                     </span>
                     <span className="text-sm font-bold font-mono">{d.getDate()}</span>
@@ -295,9 +299,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                       {hasShoots ? (
                         <div
                           className={`w-1.5 h-1.5 rounded-full ${
-                            isSelected
-                              ? 'bg-white'
-                              : 'bg-[#FF2D20]'
+                            isSelected ? 'bg-white' : 'bg-[#FF2D20]'
                           }`}
                         />
                       ) : null}
@@ -314,7 +316,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
               {dayNames.map((name, i) => (
                 <div
                   key={i}
-                  className="text-[11px] font-medium text-slate-400 py-1"
+                  className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93] py-1"
                 >
                   {name}
                 </div>
@@ -324,7 +326,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
             <div className="grid grid-cols-7 gap-1">
               {/* Empty leading offsets */}
               {Array.from({ length: startDayOffset }).map((_, i) => (
-                <div key={`offset-${i}`} className="h-10" />
+                <div key={`offset-${i}`} className="h-11" />
               ))}
 
               {/* Month days */}
@@ -345,12 +347,12 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                     key={dayNum}
                     type="button"
                     onClick={() => handleDayClick(dObj)}
-                    className={`h-11 rounded-full flex flex-col items-center justify-center transition-all cursor-pointer active:scale-[0.97] ${
+                    className={`min-h-[44px] rounded-full flex flex-col items-center justify-center transition-all cursor-pointer active:scale-[0.97] ${
                       isSelected
                         ? 'bg-[#FF2D20] text-white font-medium shadow-xs'
                         : isToday
                         ? 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white font-medium'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93] hover:bg-black/5 dark:hover:bg-white/5'
+                        : 'text-[#5E5E63] dark:text-[#8E8E93] hover:bg-black/5 dark:hover:bg-white/5'
                     }`}
                   >
                     <span className="text-xs font-mono">{dayNum}</span>
@@ -358,9 +360,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                       {hasShoots ? (
                         <div
                           className={`w-1 h-1 rounded-full ${
-                            isSelected
-                              ? 'bg-white'
-                              : 'bg-[#FF2D20]'
+                            isSelected ? 'bg-white' : 'bg-[#FF2D20]'
                           }`}
                         />
                       ) : null}
@@ -375,16 +375,17 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
 
       {/* Filter notice if day is selected */}
       {selectedDate && (
-        <div className="flex items-center justify-between mb-3 px-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+        <div className="flex items-center justify-between mb-3 px-1 text-xs text-[#5E5E63] dark:text-[#8E8E93] font-medium">
           <span>
             Filtering by{' '}
-            <strong className="text-slate-900 dark:text-white">
+            <strong className="text-black dark:text-white">
               {formatShootDate(selectedDate.toISOString(), settings?.dateFormat)}
             </strong>
           </span>
           <button
+            type="button"
             onClick={() => setSelectedDate(null)}
-            className="text-slate-700 dark:text-slate-200 hover:underline font-semibold"
+            className="text-black dark:text-white hover:underline font-semibold cursor-pointer"
           >
             Show all dates
           </button>
@@ -394,25 +395,26 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
       {/* SECTION 1: UPCOMING SHOOTS (date >= now, sorted asc) */}
       <div className="space-y-3 mb-6">
         <div className="flex items-center justify-between px-1">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93]">
             Upcoming sessions ({upcomingShoots.length})
           </span>
         </div>
 
         {upcomingShoots.length === 0 ? (
-          <div className="rounded-3xl p-6 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <CalendarIcon className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <div className="rounded-[28px] p-6 text-center bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08]">
+            <CalendarIcon className="w-8 h-8 text-[#5E5E63] dark:text-[#8E8E93] mx-auto mb-2" />
+            <h3 className="text-sm font-semibold text-black dark:text-white">
               {selectedDate ? 'No sessions on this date' : 'No upcoming shoots'}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">
+            <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-1 mb-4">
               {selectedDate
                 ? 'No photoshoot booked for this specific day.'
                 : 'Schedule a photoshoot to organize gear and check forecasts.'}
             </p>
             <button
+              type="button"
               onClick={handleOpenNewShoot}
-              className="inline-flex items-center gap-1.5 min-h-[44px] py-2 px-4 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold active:scale-[0.97] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[44px] py-2 px-5 rounded-full bg-black dark:bg-white text-white dark:text-black text-xs font-semibold active:scale-[0.97] transition-all cursor-pointer shadow-xs"
             >
               <Plus className="w-4 h-4" />
               <span>Schedule Shoot</span>
@@ -429,55 +431,55 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                   key={shoot.id}
                   id={`shoot-card-${shoot.id}`}
                   onClick={() => onOpenShoot(shoot.id)}
-                  className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer active:scale-[0.99] group"
+                  className="rounded-[28px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] p-4 shadow-xs hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer active:scale-[0.99] group"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white">
                           {shoot.shootType}
                         </span>
                         <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                           {rel.text}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1.5 font-display truncate group-hover:text-slate-600 dark:group-hover:text-slate-200">
+                      <h3 className="text-base font-bold text-black dark:text-white mt-1.5 font-display truncate">
                         {shoot.title}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-0.5 truncate">
                         Client: {shoot.clientName}
                       </p>
                     </div>
 
-                    <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 group-hover:text-slate-700 dark:group-hover:text-white transition-colors shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] group-hover:text-black dark:group-hover:text-white transition-colors shrink-0">
                       <ArrowRightIcon className="w-4 h-4" />
                     </div>
                   </div>
 
                   {/* Shoot Metadata Details */}
-                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-                    <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 min-w-0">
-                      <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="font-mono text-[11px] truncate">
+                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-black/[0.08] dark:border-white/[0.08] text-xs">
+                    <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93] min-w-0">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span className="font-mono text-xs truncate">
                         {formatShootDate(shoot.dateTime, settings?.dateFormat)} •{' '}
                         {formatShootTime(shoot.dateTime, settings?.timeFormat)}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 min-w-0">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate text-[11px]">{shoot.location}</span>
+                    <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93] min-w-0">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate text-xs">{shoot.location}</span>
                     </div>
                   </div>
 
                   {/* Packing Progress Status */}
-                  <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                      <Package className="w-3.5 h-3.5 text-slate-400" />
+                  <div className="mt-2.5 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93]">
+                      <Package className="w-3.5 h-3.5" />
                       {summary.total === 0 ? (
-                        <span className="font-medium text-slate-600 dark:text-slate-400">
+                        <span className="font-medium text-[#5E5E63] dark:text-[#8E8E93]">
                           No gear list yet –{' '}
-                          <span className="text-slate-900 dark:text-white font-semibold underline">
+                          <span className="text-black dark:text-white font-semibold underline">
                             Add gear
                           </span>
                         </span>
@@ -489,7 +491,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                     </div>
 
                     {summary.total > 0 && (
-                      <span className="font-mono font-medium text-slate-600 dark:text-slate-300">
+                      <span className="font-mono font-medium text-black dark:text-white">
                         {summary.percent}%
                       </span>
                     )}
@@ -505,19 +507,20 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
       {pastShoots.length > 0 && (
         <div className="mt-6">
           <button
+            type="button"
             onClick={() => setIsPastExpanded(!isPastExpanded)}
-            className="w-full flex items-center justify-between py-2 px-1 text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between py-2 px-1 text-left cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <History className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
+              <span className="text-xs font-semibold text-[#5E5E63] dark:text-[#8E8E93]">
                 Past / Completed Sessions ({pastShoots.length})
               </span>
             </div>
             {isPastExpanded ? (
-              <ChevronUp className="w-4 h-4 text-slate-400" />
+              <ChevronUp className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-slate-400" />
+              <ChevronDown className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
             )}
           </button>
 
@@ -529,26 +532,26 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                   <div
                     key={shoot.id}
                     onClick={() => onOpenShoot(shoot.id)}
-                    className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="p-3.5 rounded-[20px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs flex items-center justify-between gap-3 hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#5E5E63] dark:text-[#8E8E93]">
                           {shoot.shootType}
                         </span>
-                        <span className="text-[11px] text-slate-400">{rel.text}</span>
+                        <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93]">{rel.text}</span>
                       </div>
-                      <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-1 truncate">
+                      <h4 className="text-sm font-semibold text-black dark:text-white mt-1 truncate">
                         {shoot.title}
                       </h4>
-                      <p className="text-[11px] text-slate-400 truncate">
+                      <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] truncate">
                         {shoot.clientName} •{' '}
                         {formatShootDate(shoot.dateTime, settings?.dateFormat)}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 shrink-0">
-                      <CheckCircle className="w-4 h-4 text-slate-400" />
+                    <div className="flex items-center gap-1.5 text-xs text-[#5E5E63] dark:text-[#8E8E93] shrink-0">
+                      <CheckCircle className="w-4 h-4" />
                       <span>Completed</span>
                     </div>
                   </div>

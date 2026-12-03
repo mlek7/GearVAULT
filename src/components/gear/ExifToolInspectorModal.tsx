@@ -50,6 +50,7 @@ export const ExifToolInspectorModal: React.FC<ExifToolInspectorModalProps> = ({
   const [tagSearch, setTagSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'summary' | 'tags' | 'presets'>('summary');
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -128,10 +129,16 @@ export const ExifToolInspectorModal: React.FC<ExifToolInspectorModalProps> = ({
     }, 250);
   };
 
-  const handleCopyValue = (val: string, key: string) => {
-    navigator.clipboard.writeText(val);
-    setCopiedTag(key);
-    setTimeout(() => setCopiedTag(null), 2000);
+  const handleCopyValue = async (val: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(val);
+      setClipboardError(null);
+      setCopiedTag(key);
+      setTimeout(() => setCopiedTag(null), 2000);
+    } catch {
+      setClipboardError('Clipboard access blocked — select and copy the tag value manually.');
+      setTimeout(() => setClipboardError(null), 3500);
+    }
   };
 
   // Import Camera to Vault
@@ -305,8 +312,10 @@ export const ExifToolInspectorModal: React.FC<ExifToolInspectorModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Close ExifTool inspector"
             onClick={onClose}
-            className="p-2 rounded-full text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -317,6 +326,17 @@ export const ExifToolInspectorModal: React.FC<ExifToolInspectorModalProps> = ({
           <div className="bg-[#30D158] text-white px-5 py-2.5 text-xs font-medium flex items-center gap-2 animate-in fade-in">
             <Check className="w-4 h-4" />
             <span>{importSuccess}</span>
+          </div>
+        )}
+
+        {/* Clipboard error banner */}
+        {clipboardError && (
+          <div
+            role="alert"
+            className="bg-[#FF2D20]/10 text-[#FF2D20] border-b border-[#FF2D20]/20 px-5 py-2.5 text-xs font-medium flex items-center gap-2"
+          >
+            <Info className="w-4 h-4 shrink-0" />
+            <span>{clipboardError}</span>
           </div>
         )}
 

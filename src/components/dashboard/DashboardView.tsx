@@ -208,7 +208,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <h1 className="text-xl font-normal tracking-[-0.03em] text-black dark:text-white truncate">
               {greeting}, {displayName}
             </h1>
-            <p className="text-xs text-[#8E8E93] font-normal truncate">
+            <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] font-normal truncate">
               {studioName}
             </p>
           </div>
@@ -220,13 +220,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             id="btn-header-alerts"
             onClick={onOpenAlertsSheet}
-            className="relative w-10 h-10 rounded-full bg-black/5 dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#8E8E93] hover:text-black dark:hover:text-white transition-colors active:scale-95 cursor-pointer"
+            className="relative min-w-[44px] min-h-[44px] rounded-full bg-black/5 dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white transition-colors active:scale-95 cursor-pointer"
             aria-label="Alerts & Reminders"
             title="Alerts & Reminders"
           >
             <Bell className="w-4 h-4" />
             {alerts.length > 0 && (
-              <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-[#FF2D20]" />
+              <span className="absolute top-3 right-3 w-1.5 h-1.5 rounded-full bg-[#FF2D20]" />
             )}
           </button>
 
@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             id="btn-header-settings"
             onClick={onNavigateToSettings}
-            className="w-10 h-10 rounded-full bg-black/5 dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#8E8E93] hover:text-black dark:hover:text-white transition-colors active:scale-95 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-black/5 dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white transition-colors active:scale-95 cursor-pointer"
             aria-label="Settings"
             title="Settings"
           >
@@ -259,7 +259,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div
               id={`hero-shoot-${nextShoot.id}`}
               onClick={() => onOpenShoot(nextShoot.id)}
-              className="rounded-[28px] p-5 bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer active:scale-[0.99] group"
+              className="rounded-[28px] p-5 bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer active:scale-[0.99] group"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -269,41 +269,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <h3 className="text-xl font-normal text-black dark:text-white tracking-[-0.03em] font-display truncate">
                     {nextShoot.title}
                   </h3>
-                  <p className="text-xs text-[#8E8E93] mt-0.5 truncate font-normal">
+                  <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-0.5 truncate font-normal">
                     Client: {nextShoot.clientName}
                   </p>
                 </div>
 
-                <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#1E1E1E] flex items-center justify-center text-[#8E8E93] group-hover:text-black dark:group-hover:text-white transition-colors shrink-0">
+                <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#1E1E1E] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] group-hover:text-black dark:group-hover:text-white transition-colors shrink-0">
                   <ArrowRight className="w-4 h-4" />
                 </div>
               </div>
 
               {/* Date & Location Chips */}
               <div className="grid grid-cols-2 gap-2 mt-4 pt-3.5 border-t border-black/[0.06] dark:border-white/[0.06] text-xs">
-                <div className="flex items-center gap-1.5 text-[#8E8E93] min-w-0">
+                <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93] min-w-0">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span className="font-mono text-[11px] truncate">
+                  <span className="font-mono text-xs truncate">
                     {formatShootDate(nextShoot.dateTime, settings.dateFormat)} • {formatShootTime(nextShoot.dateTime, settings.timeFormat)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-[#8E8E93] min-w-0">
+                <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93] min-w-0">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate text-[11px] font-mono">{nextShoot.location}</span>
+                  <span className="truncate text-xs font-mono">{nextShoot.location}</span>
                 </div>
               </div>
 
               {/* Solar light preview for next shoot */}
               {sunDetails && (
                 <div className="mt-2.5 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5 text-[#8E8E93]">
+                  <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93]">
                     <Sunset className="w-3.5 h-3.5 text-[#FFD60A]" />
-                    <span className="text-[11px]">
+                    <span className="text-xs">
                       Golden hour: <span className="font-mono text-black dark:text-white">{sunDetails.goldenHourRange}</span>
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-[#8E8E93]">
+                  <span className="text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93]">
                     Sunset {sunDetails.sunsetTime}
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="mt-2.5 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.06]">
                   {nextShootPacking.total === 0 ? (
                     <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-1.5 text-[#8E8E93]">
+                      <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93]">
                         <Package className="w-3.5 h-3.5" />
                         <span>No gear checklist yet</span>
                       </div>
@@ -325,14 +325,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   ) : (
                     <>
                       <div className="flex items-center justify-between text-xs mb-2">
-                        <div className="flex items-center gap-1.5 text-[#8E8E93]">
+                        <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93]">
                           <Package className="w-3.5 h-3.5" />
-                          <span className="text-[11px]">Packing:</span>
+                          <span className="text-xs">Packing:</span>
                           <span className="font-mono text-black dark:text-white">
                             {nextShootPacking.packed}/{nextShootPacking.total}
                           </span>
                         </div>
-                        <span className="font-mono text-[11px] text-[#8E8E93]">
+                        <span className="font-mono text-xs text-[#5E5E63] dark:text-[#8E8E93]">
                           {nextShootPacking.percent}%
                         </span>
                       </div>
@@ -353,11 +353,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         ) : (
           /* Empty State if No Upcoming Shoots */
           <div className="rounded-[28px] p-7 text-center bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08]">
-            <Calendar className="w-10 h-10 text-[#8E8E93] mx-auto mb-2.5 stroke-[1.5]" />
+            <Calendar className="w-10 h-10 text-[#5E5E63] dark:text-[#8E8E93] mx-auto mb-2.5 stroke-[1.5]" />
             <h3 className="text-base font-normal text-black dark:text-white tracking-[-0.02em] font-display">
               No upcoming shoots
             </h3>
-            <p className="text-xs text-[#8E8E93] mt-1 mb-5 max-w-xs mx-auto leading-relaxed">
+            <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-1 mb-5 max-w-xs mx-auto leading-relaxed">
               You have no future sessions booked. Schedule a photoshoot or add equipment to your vault.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
@@ -375,7 +375,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onClick={onOpenAddGearModal}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-5 rounded-full bg-black/5 dark:bg-[#1E1E1E] text-black dark:text-white hover:bg-black/10 dark:hover:bg-[#262626] border border-black/[0.08] dark:border-white/[0.08] text-xs font-normal active:scale-[0.97] transition-all cursor-pointer font-mono"
               >
-                <Camera className="w-4 h-4 text-[#8E8E93]" />
+                <Camera className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
                 <span>Add Gear</span>
               </button>
             </div>
@@ -384,50 +384,50 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Metric Bento Row */}
-      <div className="px-4 grid grid-cols-4 gap-2 mb-4">
+      <div className="px-4 grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         {/* Metric 1: Equipment Vault */}
         <div
           onClick={() => onNavigateToTab('gear_vault')}
-          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
+          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
         >
-          <div className="flex items-center justify-between text-[#8E8E93] mb-1">
-            <Camera className="w-3.5 h-3.5" />
-            <span className="pulsar-section-label text-[9px]">VAULT</span>
+          <div className="flex items-center justify-between text-[#5E5E63] dark:text-[#8E8E93] mb-1">
+            <Camera className="w-3.5 h-3.5 shrink-0" />
+            <span className="pulsar-section-label text-xs">VAULT</span>
           </div>
           <div className="pulsar-hero-num text-2xl sm:text-3xl text-black dark:text-white">
             {gear.length}
           </div>
-          <p className="text-[10px] text-[#8E8E93] truncate mt-0.5 font-mono">items</p>
+          <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] truncate mt-0.5 font-mono">items</p>
         </div>
 
         {/* Metric 2: Upcoming Shoots */}
         <div
           onClick={() => onNavigateToTab('calendar')}
-          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
+          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
         >
-          <div className="flex items-center justify-between text-[#8E8E93] mb-1">
-            <Calendar className="w-3.5 h-3.5" />
-            <span className="pulsar-section-label text-[9px]">SHOOTS</span>
+          <div className="flex items-center justify-between text-[#5E5E63] dark:text-[#8E8E93] mb-1">
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span className="pulsar-section-label text-xs">SHOOTS</span>
           </div>
           <div className="pulsar-hero-num text-2xl sm:text-3xl text-black dark:text-white">
             {upcomingShoots.length}
           </div>
-          <p className="text-[10px] text-[#8E8E93] truncate mt-0.5 font-mono">upcoming</p>
+          <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] truncate mt-0.5 font-mono">upcoming</p>
         </div>
 
         {/* Metric 3: LIGHT */}
         <div
           onClick={() => onNavigateToTab('weather')}
-          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
+          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
         >
-          <div className="flex items-center justify-between text-[#8E8E93] mb-1">
-            <Sun className="w-3.5 h-3.5 text-[#FFD60A]" />
-            <span className="pulsar-section-label text-[9px]">LIGHT</span>
+          <div className="flex items-center justify-between text-[#5E5E63] dark:text-[#8E8E93] mb-1">
+            <Sun className="w-3.5 h-3.5 text-[#FFD60A] shrink-0" />
+            <span className="pulsar-section-label text-xs">LIGHT</span>
           </div>
           <div className="text-sm font-light font-mono text-black dark:text-white leading-tight truncate mt-1">
             {sunDetails ? sunDetails.sunsetTime : '18:46'}
           </div>
-          <p className="text-[9.5px] font-mono text-[#8E8E93] truncate mt-1">
+          <p className="text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93] truncate mt-1">
             {sunDetails ? `GH ${sunDetails.goldenHourRange}` : 'Golden Hr'}
           </p>
         </div>
@@ -437,18 +437,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() => {
             if (nextShoot) onOpenShoot(nextShoot.id);
           }}
-          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
+          className="p-3.5 rounded-[22px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs cursor-pointer hover:border-black/20 dark:hover:border-white/20 transition-all active:scale-[0.97]"
         >
-          <div className="flex items-center justify-between text-[#8E8E93] mb-1">
-            <Package className="w-3.5 h-3.5" />
-            <span className="pulsar-section-label text-[9px]">PACKED</span>
+          <div className="flex items-center justify-between text-[#5E5E63] dark:text-[#8E8E93] mb-1">
+            <Package className="w-3.5 h-3.5 shrink-0" />
+            <span className="pulsar-section-label text-xs">PACKED</span>
           </div>
           <div className="text-sm font-light font-mono text-black dark:text-white leading-tight truncate mt-1">
             {nextShootPacking && nextShootPacking.total > 0
               ? `${nextShootPacking.packed}/${nextShootPacking.total}`
               : '0'}
           </div>
-          <p className="text-[9.5px] font-mono text-[#8E8E93] truncate mt-1">
+          <p className="text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93] truncate mt-1">
             {nextShootPacking && nextShootPacking.total > 0
               ? `${nextShootPacking.percent}%`
               : 'empty'}
@@ -473,7 +473,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={onOpenAddGearModal}
             className="flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-full bg-black/5 dark:bg-[#1E1E1E] hover:bg-black/10 dark:hover:bg-[#262626] border border-black/[0.08] dark:border-white/[0.08] text-black dark:text-white font-normal text-xs active:scale-[0.97] transition-all cursor-pointer font-mono"
           >
-            <Camera className="w-4 h-4 text-[#8E8E93]" />
+            <Camera className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
             <span>Add Gear</span>
           </button>
         </div>
@@ -505,15 +505,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   key={shoot.id}
                   id={`upcoming-shoot-row-${shoot.id}`}
                   onClick={() => onOpenShoot(shoot.id)}
-                  className="rounded-[20px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] p-3.5 transition-all hover:border-black/20 dark:hover:border-white/20 flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer group"
+                  className="rounded-[20px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs p-3.5 transition-all hover:border-black/20 dark:hover:border-white/20 flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {/* Calendar Date Badge */}
-                    <div className="w-11 h-11 rounded-[14px] bg-[#EBEBEB] dark:bg-[#1E1E1E] flex flex-col items-center justify-center shrink-0">
-                      <span className="text-[9px] font-mono text-[#8E8E93] uppercase">
+                    <div className="w-12 h-12 rounded-[14px] bg-[#EBEBEB] dark:bg-[#1E1E1E] flex flex-col items-center justify-center shrink-0">
+                      <span className="text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93] uppercase leading-none">
                         {new Date(shoot.dateTime).toLocaleDateString('en-US', { month: 'short' })}
                       </span>
-                      <span className="text-sm font-light font-mono text-black dark:text-white leading-none mt-0.5">
+                      <span className="text-sm font-light font-mono text-black dark:text-white leading-none mt-1">
                         {new Date(shoot.dateTime).getDate()}
                       </span>
                     </div>
@@ -522,7 +522,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <h4 className="text-sm font-medium text-black dark:text-white truncate">
                         {shoot.title}
                       </h4>
-                      <p className="text-xs text-[#8E8E93] truncate mt-0.5 font-normal">
+                      <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] truncate mt-0.5 font-normal">
                         {shoot.clientName} • <span className="font-mono text-black dark:text-white">{rel.text}</span>
                       </p>
                     </div>
@@ -532,19 +532,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="text-right">
                       {items.length === 0 ? (
-                        <span className="text-[10px] font-mono text-[#8E8E93] block">
+                        <span className="text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93] block">
                           No gear
                         </span>
                       ) : (
-                        <span className="text-[11px] font-mono text-black dark:text-white block">
+                        <span className="text-xs font-mono text-black dark:text-white block">
                           {packed}/{items.length}
                         </span>
                       )}
-                      <span className="text-[10px] text-[#8E8E93] font-mono">
+                      <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93] font-mono">
                         {formatShootTime(shoot.dateTime, settings.timeFormat)}
                       </span>
                     </div>
-                    <div className="w-7 h-7 rounded-full bg-black/5 dark:bg-[#1E1E1E] flex items-center justify-center text-[#8E8E93] group-hover:text-black dark:group-hover:text-white transition-all">
+                    <div className="w-7 h-7 rounded-full bg-black/5 dark:bg-[#1E1E1E] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] group-hover:text-black dark:group-hover:text-white transition-all">
                       <ChevronRight className="w-4 h-4" />
                     </div>
                   </div>
@@ -571,7 +571,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <h3 className="text-base font-medium text-black dark:text-white font-display">
               Profile Photo
             </h3>
-            <p className="text-[11px] text-[#8E8E93] font-mono mt-0.5 mb-4">
+            <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] font-mono mt-0.5 mb-4">
               Square cropped • Max 512px
             </p>
 
@@ -582,7 +582,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setShowAvatarMenu(false);
                   avatarInputRef.current?.click();
                 }}
-                className="w-full py-2.5 px-4 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white text-xs font-medium active:scale-[0.97] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white text-xs font-medium active:scale-[0.97] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Camera className="w-4 h-4" />
                 <span>Upload New Photo</span>
@@ -591,7 +591,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={handleRemoveAvatar}
-                className="w-full py-2.5 px-4 rounded-full bg-black/5 dark:bg-[#1E1E1E] hover:bg-black/10 dark:hover:bg-[#262626] text-[#FF2D20] text-xs font-medium active:scale-[0.97] transition-all flex items-center justify-center gap-2 cursor-pointer border border-black/[0.08] dark:border-white/[0.08]"
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-black/5 dark:bg-[#1E1E1E] hover:bg-black/10 dark:hover:bg-[#262626] text-[#FF2D20] text-xs font-medium active:scale-[0.97] transition-all flex items-center justify-center gap-2 cursor-pointer border border-black/[0.08] dark:border-white/[0.08]"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Remove Photo</span>
@@ -600,7 +600,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAvatarMenu(false)}
-                className="w-full py-2 px-4 rounded-full bg-black/5 dark:bg-[#1E1E1E] text-[#8E8E93] hover:text-black dark:hover:text-white text-xs font-mono active:scale-[0.97] transition-all cursor-pointer"
+                className="w-full min-h-[44px] py-2 px-4 rounded-full bg-black/5 dark:bg-[#1E1E1E] text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white text-xs font-mono active:scale-[0.97] transition-all cursor-pointer"
               >
                 Cancel
               </button>

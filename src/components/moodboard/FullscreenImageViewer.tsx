@@ -16,6 +16,7 @@ export const FullscreenImageViewer: React.FC<FullscreenImageViewerProps> = ({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isZoomed, setIsZoomed] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [clipboardError, setClipboardError] = useState(false);
 
   const activeItem = items[currentIndex];
 
@@ -41,11 +42,16 @@ export const FullscreenImageViewer: React.FC<FullscreenImageViewerProps> = ({
     setCurrentIndex((prev) => (prev < items.length - 1 ? prev + 1 : 0));
   };
 
-  const handleCopyLink = () => {
-    if (activeItem.externalLink) {
-      navigator.clipboard.writeText(activeItem.externalLink);
+  const handleCopyLink = async () => {
+    if (!activeItem.externalLink) return;
+    try {
+      await navigator.clipboard.writeText(activeItem.externalLink);
+      setClipboardError(false);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setClipboardError(true);
+      setTimeout(() => setClipboardError(false), 3500);
     }
   };
 
@@ -67,11 +73,13 @@ export const FullscreenImageViewer: React.FC<FullscreenImageViewerProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           {/* Zoom toggle */}
           <button
+            type="button"
+            aria-label={isZoomed ? 'Zoom Out' : 'Zoom In'}
             onClick={() => setIsZoomed(!isZoomed)}
-            className="p-2 rounded-full text-[#8E8E93] hover:text-white hover:bg-white/10 transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title={isZoomed ? 'Zoom Out' : 'Zoom In'}
           >
             {isZoomed ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}
@@ -83,7 +91,8 @@ export const FullscreenImageViewer: React.FC<FullscreenImageViewerProps> = ({
               href={activeItem.externalLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-full text-[#8E8E93] hover:text-[#FF2D20] hover:bg-white/10 transition-colors inline-flex items-center gap-1"
+              aria-label="Open External Reference"
+              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#FF2D20] hover:bg-white/10 transition-colors"
               title="Open External Reference"
             >
               <ExternalLink className="w-5 h-5" />
@@ -93,8 +102,9 @@ export const FullscreenImageViewer: React.FC<FullscreenImageViewerProps> = ({
           {/* Close */}
           <button
             id="btn-close-fullscreen-viewer"
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-full text-[#8E8E93] hover:text-white hover:bg-white/10 transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="Close viewer"
           >
             <X className="w-6 h-6" />
@@ -176,12 +186,17 @@ export const FullscreenImageViewer: React.FC<FullscreenImageViewerProps> = ({
           {/* External link reference footer */}
           {activeItem.externalLink && (
             <div className="mt-2.5 text-xs flex items-center gap-2 text-[#8E8E93]">
-              <span className="truncate font-mono text-[11px]">Ref: {activeItem.externalLink}</span>
+              <span className="truncate font-mono text-xs">Ref: {activeItem.externalLink}</span>
               <button
+                type="button"
                 onClick={handleCopyLink}
-                className="text-[#FF2D20] hover:underline shrink-0 text-[11px] font-mono uppercase tracking-wider bracket-action"
+                className="text-[#FF2D20] hover:underline shrink-0 text-xs font-mono uppercase tracking-wider bracket-action cursor-pointer"
               >
-                {copiedLink ? 'Copied' : 'Copy link'}
+                {clipboardError
+                  ? 'Copy blocked — copy manually'
+                  : copiedLink
+                  ? 'Copied'
+                  : 'Copy link'}
               </button>
             </div>
           )}

@@ -27,6 +27,7 @@ import { LoginView } from './components/auth/LoginView';
 import { NativeApp } from './services/nativeApp';
 import { useSubscription } from './hooks/useSubscription';
 import { canAddGear, canAddShoot } from './utils/entitlements';
+import { Toast, ToastMessage } from './components/ui/Toast';
 
 const ShootSchedulerView = lazy(() =>
   import('./components/shoots/ShootSchedulerView').then((m) => ({
@@ -90,7 +91,7 @@ const LegalModal = lazy(() =>
 );
 
 const ViewLoadingFallback = () => (
-  <div className="flex items-center justify-center min-h-[40vh] text-xs font-mono text-[#6E6E73] dark:text-[#8E8E93]">
+  <div className="flex items-center justify-center min-h-[40vh] text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93]">
     Loading…
   </div>
 );
@@ -132,12 +133,24 @@ export default function App() {
   const [isGlobalShootModalOpen, setIsGlobalShootModalOpen] = useState(false);
   const [isGlobalGearModalOpen, setIsGlobalGearModalOpen] = useState(false);
   const [paywallLegalType, setPaywallLegalType] = useState<'privacy' | 'terms' | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [mountedSheets, setMountedSheets] = useState({
     alerts: false,
     shoot: false,
     gear: false,
     paywall: false,
   });
+
+  const showToast = useCallback((next: Omit<ToastMessage, 'id'>) => {
+    setToast({
+      ...next,
+      id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
 
   // Subscription & Entitlements state (RevenueCat on native, graceful fallback on web)
   const {
@@ -340,14 +353,45 @@ export default function App() {
     return combined.filter((a) => !dismissedAlertIds.has(a.id));
   }, [shoots, packing, gear, settings, simulatedAlerts, dismissedAlertIds]);
 
-  // Alert dismiss
-  const handleDismissAlert = useCallback((alertId: string) => {
-    setDismissedAlertIds((prev) => new Set(prev).add(alertId));
-  }, []);
+  // Alert dismiss with 4-second Undo toast
+  const handleDismissAlert = useCallback(
+    (alertId: string) => {
+      setDismissedAlertIds((prev) => new Set(prev).add(alertId));
+      showToast({
+        message: 'Alert dismissed',
+        durationMs: 4000,
+        onUndo: () => {
+          setDismissedAlertIds((prev) => {
+            const next = new Set(prev);
+            next.delete(alertId);
+            return next;
+          });
+        },
+      });
+    },
+    [showToast]
+  );
 
   const handleClearAllAlerts = useCallback(() => {
-    setDismissedAlertIds(new Set(activeAlerts.map((a) => a.id)));
-  }, [activeAlerts]);
+    const clearedIds = activeAlerts.map((a) => a.id);
+    if (clearedIds.length === 0) return;
+    setDismissedAlertIds((prev) => {
+      const next = new Set(prev);
+      clearedIds.forEach((id) => next.add(id));
+      return next;
+    });
+    showToast({
+      message: `Cleared ${clearedIds.length} alert${clearedIds.length === 1 ? '' : 's'}`,
+      durationMs: 4000,
+      onUndo: () => {
+        setDismissedAlertIds((prev) => {
+          const next = new Set(prev);
+          clearedIds.forEach((id) => next.delete(id));
+          return next;
+        });
+      },
+    });
+  }, [activeAlerts, showToast]);
 
   // Shoot management
   const handleAddShoot = (newShoot: Shoot) => {
@@ -560,6 +604,7 @@ export default function App() {
               settings={settings}
               subscriptionTier={subscription.tier}
               onOpenPaywall={openPaywall}
+              onShowToast={showToast}
               onBack={() => setActiveShootId(null)}
               onUpdateShoot={handleUpdateShoot}
               onDeleteShoot={handleDeleteShoot}
@@ -632,6 +677,7 @@ export default function App() {
                   photographerName={settings.photographerName || user.name}
                   studioName={settings.studioName || user.studioName}
                   onOpenPaywall={openPaywall}
+                  onShowToast={showToast}
                   onAddGear={handleAddGear}
                   onUpdateGear={handleUpdateGear}
                   onDeleteGear={handleDeleteGear}
@@ -753,6 +799,9 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {/* Lightweight Toast with optional Undo action */}
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

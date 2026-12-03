@@ -24,8 +24,8 @@
     --pulsar-border: rgba(0, 0, 0, 0.08);
     --pulsar-border-tag: rgba(0, 0, 0, 0.2);
     --pulsar-text-primary: #000000;
-    --pulsar-text-secondary: #6E6E73;
-    --pulsar-text-tertiary: #8E8E93;
+    --pulsar-text-secondary: #5E5E63;
+    --pulsar-text-tertiary: #5E5E63;
     --pulsar-accent: #FF2D20;
   }
 
@@ -40,7 +40,7 @@
     --pulsar-border-tag: rgba(255, 255, 255, 0.25);
     --pulsar-text-primary: #FFFFFF;
     --pulsar-text-secondary: #8E8E93;
-    --pulsar-text-tertiary: #5A5A5E;
+    --pulsar-text-tertiary: #8E8E93;
     --pulsar-accent: #FF2D20;
   }
 

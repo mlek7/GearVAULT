@@ -41,6 +41,7 @@ import {
   downloadVaultCsv,
   printInsuranceReport,
 } from '../../utils/vaultExport';
+import type { ToastMessage } from '../ui/Toast';
 
 const KitShareCardModal = lazy(() =>
   import('./KitShareCardModal').then((m) => ({
@@ -54,6 +55,7 @@ interface GearVaultViewProps {
   photographerName?: string;
   studioName?: string;
   onOpenPaywall?: (reason: PaywallTriggerReason) => void;
+  onShowToast?: (toast: Omit<ToastMessage, 'id'>) => void;
   onAddGear: (item: GearItem) => void;
   onUpdateGear: (item: GearItem) => void;
   onDeleteGear: (gearId: string) => void;
@@ -65,6 +67,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
   photographerName,
   studioName,
   onOpenPaywall,
+  onShowToast,
   onAddGear,
   onUpdateGear,
   onDeleteGear,
@@ -83,6 +86,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
   // Copied serial feedback
   const [copiedSerial, setCopiedSerial] = useState(false);
+  const [serialCopyError, setSerialCopyError] = useState(false);
   // Delete confirm dialog
   const [deleteConfirmItem, setDeleteConfirmItem] = useState<GearItem | null>(null);
   // Share Kit Card & Insurance Export modals
@@ -126,11 +130,23 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
     }));
   };
 
-  const handleCopySerial = (serial: string, e?: React.MouseEvent) => {
+  const handleCopySerial = async (serial: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    navigator.clipboard.writeText(serial);
-    setCopiedSerial(true);
-    setTimeout(() => setCopiedSerial(false), 2000);
+    try {
+      await navigator.clipboard.writeText(serial);
+      setSerialCopyError(false);
+      setCopiedSerial(true);
+      onShowToast?.({ message: 'Serial number copied', tone: 'success', durationMs: 2500 });
+      setTimeout(() => setCopiedSerial(false), 2000);
+    } catch {
+      setSerialCopyError(true);
+      onShowToast?.({
+        message: 'Clipboard access blocked — select and copy manually',
+        tone: 'error',
+        durationMs: 3500,
+      });
+      setTimeout(() => setSerialCopyError(false), 3000);
+    }
   };
 
   const handleInspectItemExif = (item: GearItem) => {
@@ -218,11 +234,11 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
       {/* Header with High-Contrast Titles */}
       <div className="flex items-center justify-between mb-3">
         <div>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93]">
             Equipment Inventory • {gear.length}
             {subscriptionTier === 'free' ? `/${FREE_MAX_GEAR_ITEMS}` : ''} items
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5 font-display">
+          <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white mt-0.5 font-display">
             The Gear Vault
           </h1>
         </div>
@@ -246,7 +262,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
           id="btn-share-kit-card"
           type="button"
           onClick={() => setIsKitShareOpen(true)}
-          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
         >
           <Share2 className="w-3.5 h-3.5 text-[#FF2D20]" />
           <span>Share Kit</span>
@@ -256,12 +272,12 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
           id="btn-insurance-export"
           type="button"
           onClick={handleOpenInsuranceExport}
-          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
         >
-          <FileSpreadsheet className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]" />
+          <FileSpreadsheet className="w-3.5 h-3.5 text-[#5E5E63] dark:text-[#8E8E93]" />
           <span>Export for Insurance</span>
           {!canExportInsurance && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2D20]/10 text-[#FF2D20] text-[9px] font-mono uppercase">
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2D20]/10 text-[#FF2D20] text-[10px] font-mono uppercase">
               <Crown className="w-2.5 h-2.5" />
               PRO
             </span>
@@ -272,12 +288,12 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
           id="btn-exif-verify"
           type="button"
           onClick={handleOpenExifScanner}
-          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
         >
-          <Cpu className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]" />
+          <Cpu className="w-3.5 h-3.5 text-[#5E5E63] dark:text-[#8E8E93]" />
           <span>EXIF Verify</span>
           {!canVerifyExif && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2D20]/10 text-[#FF2D20] text-[9px] font-mono uppercase">
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2D20]/10 text-[#FF2D20] text-[10px] font-mono uppercase">
               <Crown className="w-2.5 h-2.5" />
               PRO
             </span>
@@ -287,26 +303,26 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
 
       {/* Search Input */}
       <div className="relative mb-3.5">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           id="gear-vault-search"
           type="text"
           placeholder="Search gear, brand, serial..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl pl-10 pr-14 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-slate-400 dark:focus:border-slate-500 shadow-xs"
+          className="w-full bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-2xl pl-10 pr-14 py-2.5 text-xs text-black dark:text-white placeholder:text-[#5E5E63] dark:placeholder:text-[#8E8E93] focus:outline-none focus:border-black/30 dark:focus:border-white/30 shadow-xs"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery('')}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-semibold"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white font-semibold cursor-pointer"
           >
             Clear
           </button>
         )}
       </div>
 
-      {/* Category Filter Pills - Consistent Dark Surface Pills (Requirement 5) */}
+      {/* Category Filter Pills - Consistent Pulsar Surface Pills */}
       <div className="relative mb-4">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           <button
@@ -314,8 +330,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
             onClick={() => setSelectedCategory('All')}
             className={`shrink-0 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-[0.97] ${
               selectedCategory === 'All'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                : 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#5E5E63] dark:text-[#8E8E93] border border-black/[0.08] dark:border-white/[0.08] hover:text-black dark:hover:text-white'
             }`}
           >
             All ({gear.length})
@@ -330,8 +346,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                 onClick={() => setSelectedCategory(cat)}
                 className={`shrink-0 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-[0.97] ${
                   isSelected
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                    : 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#5E5E63] dark:text-[#8E8E93] border border-black/[0.08] dark:border-white/[0.08] hover:text-black dark:hover:text-white'
                 }`}
               >
                 {cat} ({count})
@@ -343,12 +359,12 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
 
       {/* Empty State */}
       {filteredGear.length === 0 && (
-        <div className="text-center py-12 px-4 rounded-3xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 shadow-sm mt-4">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-500 flex items-center justify-center mx-auto mb-3">
+        <div className="text-center py-12 px-4 rounded-3xl bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] mt-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#5E5E63] dark:text-[#8E8E93] flex items-center justify-center mx-auto mb-3">
             <Camera className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">No equipment found</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto mt-1 mb-4 leading-relaxed">
+          <h3 className="text-base font-semibold text-black dark:text-white">No equipment found</h3>
+          <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] max-w-xs mx-auto mt-1 mb-4 leading-relaxed">
             {searchQuery
               ? `No gear matched "${searchQuery}". Clear search to view all.`
               : 'Add your camera bodies, lenses, strobes, and accessories to your gear vault.'}
@@ -375,23 +391,23 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
             <div
               key={category}
               id={`gear-group-${category.replace(/\s+/g, '-').toLowerCase()}`}
-              className="rounded-3xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden"
+              className="rounded-3xl bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs overflow-hidden"
             >
-              {/* Category Header: Dark surface with clear text, not a light grey band (Requirement 5) */}
+              {/* Category Header */}
               <button
                 onClick={() => toggleCategoryCollapse(category)}
-                className="w-full flex items-center justify-between px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-slate-700 text-left transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-4 py-3 bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white border-b border-black/[0.08] dark:border-white/[0.08] text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-300" />
+                  <div className="w-2 h-2 rounded-full bg-[#5E5E63] dark:bg-[#8E8E93]" />
                   <h2 className="text-sm font-semibold tracking-tight">
                     {category}
                   </h2>
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-700 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-600">
+                  <span className="text-[11px] font-semibold text-[#5E5E63] dark:text-[#8E8E93] bg-white dark:bg-[#121212] px-2 py-0.5 rounded-full border border-black/[0.08] dark:border-white/[0.08]">
                     {items.length}
                   </span>
                 </div>
-                <div className="text-slate-400">
+                <div className="text-[#5E5E63] dark:text-[#8E8E93]">
                   {isCollapsed ? (
                     <ChevronRight className="w-4 h-4" />
                   ) : (
@@ -400,9 +416,9 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                 </div>
               </button>
 
-              {/* Simplified Items List (Requirement 6): photo, name, brand, shutter count only */}
+              {/* Simplified Items List */}
               {!isCollapsed && (
-                <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                <div className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                   {items.map((item) => {
                     const shutter = item.exifMetadata?.shutterCount;
                     return (
@@ -410,12 +426,12 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                         key={item.id}
                         id={`gear-card-${item.id}`}
                         onClick={() => setDetailItem(item)}
-                        className="p-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                        className="p-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
                       >
                         {/* Photo + Info */}
                         <div className="flex items-center gap-3 min-w-0">
                           {/* Thumbnail */}
-                          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 overflow-hidden shrink-0">
+                          <div className="w-12 h-12 rounded-xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] overflow-hidden shrink-0">
                             <img
                               src={item.image}
                               alt={item.name}
@@ -426,14 +442,14 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
 
                           {/* Name + Brand + Shutter Count */}
                           <div className="min-w-0">
-                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            <h3 className="text-sm font-semibold text-black dark:text-white truncate">
                               {item.name}
                             </h3>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <div className="flex items-center gap-2 text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-0.5">
                               {item.brand && <span>{item.brand}</span>}
                               {item.brand && shutter && <span>•</span>}
                               {shutter ? (
-                                <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                                <span className="font-mono text-xs text-[#5E5E63] dark:text-[#8E8E93]">
                                   {shutter.toLocaleString()} acts
                                 </span>
                               ) : null}
@@ -449,7 +465,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                               e.stopPropagation();
                               setActionMenuId(actionMenuId === item.id ? null : item.id);
                             }}
-                            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                             aria-label="Gear options"
                           >
                             <MoreHorizontal className="w-5 h-5" />
@@ -459,16 +475,16 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                           {actionMenuId === item.id && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 top-11 z-30 w-44 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl py-1 text-xs animate-in fade-in"
+                              className="absolute right-0 top-11 z-30 w-44 rounded-2xl bg-white dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] shadow-xl py-1 text-xs animate-in fade-in"
                             >
                               <button
                                 onClick={() => {
                                   setActionMenuId(null);
                                   setDetailItem(item);
                                 }}
-                                className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-medium flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3.5 py-2.5 text-left text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 font-medium flex items-center gap-2 cursor-pointer"
                               >
-                                <Camera className="w-3.5 h-3.5 text-slate-400" />
+                                <Camera className="w-3.5 h-3.5 text-[#5E5E63] dark:text-[#8E8E93]" />
                                 <span>View Details</span>
                               </button>
                               {item.exifMetadata && (
@@ -477,7 +493,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                                     setActionMenuId(null);
                                     handleInspectItemExif(item);
                                   }}
-                                  className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-medium flex items-center gap-2 cursor-pointer"
+                                  className="w-full px-3.5 py-2.5 text-left text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 font-medium flex items-center gap-2 cursor-pointer"
                                 >
                                   <Cpu className="w-3.5 h-3.5 text-emerald-500" />
                                   <span>Exif Metadata</span>
@@ -489,9 +505,9 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                                   setEditingItem(item);
                                   setIsModalOpen(true);
                                 }}
-                                className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-medium flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3.5 py-2.5 text-left text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 font-medium flex items-center gap-2 cursor-pointer"
                               >
-                                <Edit2 className="w-3.5 h-3.5 text-slate-400" />
+                                <Edit2 className="w-3.5 h-3.5 text-[#5E5E63] dark:text-[#8E8E93]" />
                                 <span>Edit Equipment</span>
                               </button>
                               <button
@@ -499,7 +515,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                                   setActionMenuId(null);
                                   setDeleteConfirmItem(item);
                                 }}
-                                className="w-full px-3.5 py-2.5 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3.5 py-2.5 text-left text-[#FF2D20] hover:bg-[#FF2D20]/10 font-medium flex items-center gap-2 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Delete Item</span>
@@ -517,7 +533,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
         })}
       </div>
 
-      {/* Gear Detail Bottom Sheet (Requirement 6: serial, firmware, EXIF verified, notes) */}
+      {/* Gear Detail Bottom Sheet */}
       {detailItem && (
         <div
           id="gear-detail-bottom-sheet-backdrop"
@@ -527,14 +543,14 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
           <div
             id="gear-detail-bottom-sheet"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-[32px] border-t border-slate-200 dark:border-slate-800 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-200"
+            className="w-full max-w-lg bg-white dark:bg-[#121212] rounded-t-[32px] border-t border-black/[0.08] dark:border-white/[0.08] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-200"
           >
             {/* Grab handle */}
-            <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4" />
+            <div className="w-10 h-1 bg-black/20 dark:bg-white/20 rounded-full mx-auto mb-4" />
 
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden shrink-0">
+                <div className="w-14 h-14 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] overflow-hidden shrink-0">
                   <img
                     src={detailItem.image}
                     alt={detailItem.name}
@@ -543,42 +559,46 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                   />
                 </div>
                 <div>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-semibold text-[#5E5E63] dark:text-[#8E8E93]">
                     {detailItem.category} {detailItem.brand ? `• ${detailItem.brand}` : ''}
                   </span>
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white font-display">
+                  <h2 className="text-lg font-bold text-black dark:text-white font-display">
                     {detailItem.name}
                   </h2>
                 </div>
               </div>
 
               <button
+                type="button"
+                aria-label="Close gear details"
                 onClick={() => setDetailItem(null)}
-                className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Specifications list (iOS inset group) */}
-            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 divide-y divide-slate-200 dark:divide-slate-700 text-xs mb-4">
+            <div className="rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] divide-y divide-black/[0.08] dark:divide-white/[0.08] text-xs mb-4">
               {/* Serial number */}
-              <div className="p-3.5 flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Serial Number</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+              <div className="px-3.5 py-2 flex items-center justify-between">
+                <span className="text-[#5E5E63] dark:text-[#8E8E93]">Serial Number</span>
+                <div className="flex items-center gap-1">
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {detailItem.serialNumber || 'None'}
                   </span>
                   {detailItem.serialNumber && (
                     <button
+                      type="button"
+                      aria-label="Copy serial number"
                       onClick={(e) => handleCopySerial(detailItem.serialNumber, e)}
-                      className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
-                      title="Copy serial"
+                      className="min-w-[44px] min-h-[44px] -mr-2 rounded-full flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer"
+                      title={serialCopyError ? 'Clipboard blocked' : 'Copy serial'}
                     >
                       {copiedSerial ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <Check className="w-4 h-4 text-emerald-500" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-4 h-4" />
                       )}
                     </button>
                   )}
@@ -588,8 +608,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
               {/* Purchase Value */}
               {typeof detailItem.purchaseValue === 'number' && detailItem.purchaseValue > 0 && (
                 <div className="p-3.5 flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Insured / Purchase Value</span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Insured / Purchase Value</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     ${detailItem.purchaseValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -598,8 +618,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
               {/* Purchase Date */}
               {detailItem.purchaseDate && (
                 <div className="p-3.5 flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Purchase Date</span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Purchase Date</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {detailItem.purchaseDate}
                   </span>
                 </div>
@@ -608,8 +628,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
               {/* Shutter count */}
               {detailItem.exifMetadata?.shutterCount !== undefined && (
                 <div className="p-3.5 flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Actuations / Shutter Count</span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Actuations / Shutter Count</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {detailItem.exifMetadata.shutterCount.toLocaleString()}
                   </span>
                 </div>
@@ -618,8 +638,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
               {/* Firmware */}
               {detailItem.exifMetadata?.firmwareVersion && (
                 <div className="p-3.5 flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Firmware Version</span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Firmware Version</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {detailItem.exifMetadata.firmwareVersion}
                   </span>
                 </div>
@@ -628,8 +648,8 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
               {/* Lens / Optical Specs */}
               {(detailItem.exifMetadata?.maxAperture || detailItem.exifMetadata?.focalLength) && (
                 <div className="p-3.5 flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Optical Specs</span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Optical Specs</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {detailItem.exifMetadata.maxAperture}{' '}
                     {detailItem.exifMetadata.focalLength ? `@ ${detailItem.exifMetadata.focalLength}` : ''}
                   </span>
@@ -638,37 +658,37 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
 
               {/* EXIF Verified status */}
               <div className="p-3.5 flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Verification</span>
+                <span className="text-[#5E5E63] dark:text-[#8E8E93]">Verification</span>
                 {detailItem.exifMetadata ? (
                   <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>EXIF Verified</span>
                   </span>
                 ) : detailItem.source === 'cined' ? (
-                  <span className="text-slate-700 dark:text-slate-300 font-medium text-xs">CineD Database</span>
+                  <span className="text-black dark:text-white font-medium text-xs">CineD Database</span>
                 ) : detailItem.source === 'lightbag-db' ? (
-                  <span className="text-slate-700 dark:text-slate-300 font-medium text-xs">Lightbag Gear Database</span>
+                  <span className="text-black dark:text-white font-medium text-xs">Lightbag Gear Database</span>
                 ) : (
-                  <span className="text-slate-400">Manual Entry</span>
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Manual Entry</span>
                 )}
               </div>
 
               {/* CineD Source / Attribution */}
               {detailItem.source === 'cined' && (
-                <div className="p-3.5 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-500 dark:text-slate-400">Database</span>
+                <div className="p-3.5 flex items-center justify-between border-t border-black/[0.08] dark:border-white/[0.08]">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Database</span>
                   {detailItem.sourceUrl ? (
                     <a
                       href={detailItem.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FF2D20] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#FF2D20] hover:underline"
                     >
                       <span>Specs from CineD Database</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   ) : (
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-xs text-[#5E5E63] dark:text-[#8E8E93]">
                       Specs from CineD Database
                     </span>
                   )}
@@ -677,20 +697,20 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
 
               {/* Lightbag DB Source / Attribution */}
               {detailItem.source === 'lightbag-db' && (
-                <div className="p-3.5 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-500 dark:text-slate-400">Database</span>
+                <div className="p-3.5 flex items-center justify-between border-t border-black/[0.08] dark:border-white/[0.08]">
+                  <span className="text-[#5E5E63] dark:text-[#8E8E93]">Database</span>
                   {detailItem.officialUrl || detailItem.sourceUrl ? (
                     <a
                       href={detailItem.officialUrl || detailItem.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FF2D20] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#FF2D20] hover:underline"
                     >
                       <span>Lightbag Gear Database</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   ) : (
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-xs text-[#5E5E63] dark:text-[#8E8E93]">
                       Lightbag Gear Database
                     </span>
                   )}
@@ -701,17 +721,17 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
             {/* Equipment Specifications Grid */}
             {(detailItem.keySpecs || detailItem.specs) && (
               <div className="mb-4">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">
+                <span className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93] block mb-1.5">
                   Technical Specifications
                 </span>
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div className="p-3.5 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] space-y-2">
                   {detailItem.keySpecs ? (
                     Object.entries(detailItem.keySpecs).map(([key, val]) => (
                       <div key={key} className="flex items-center justify-between text-xs">
-                        <span className="text-slate-500 dark:text-slate-400 capitalize font-mono text-[11px]">
+                        <span className="text-[#5E5E63] dark:text-[#8E8E93] capitalize font-mono text-xs">
                           {key.replace(/([A-Z])/g, ' $1').trim()}
                         </span>
-                        <span className="font-medium text-slate-800 dark:text-slate-200 text-right">
+                        <span className="font-medium text-black dark:text-white text-right">
                           {String(val)}
                         </span>
                       </div>
@@ -720,38 +740,38 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                     <>
                       {detailItem.specs.sensor && (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Sensor</span>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{detailItem.specs.sensor}</span>
+                          <span className="text-[#5E5E63] dark:text-[#8E8E93] font-mono text-xs">Sensor</span>
+                          <span className="font-medium text-black dark:text-white">{detailItem.specs.sensor}</span>
                         </div>
                       )}
                       {detailItem.specs.mounts?.length ? (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Mounts</span>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{detailItem.specs.mounts.join(', ')}</span>
+                          <span className="text-[#5E5E63] dark:text-[#8E8E93] font-mono text-xs">Mounts</span>
+                          <span className="font-medium text-black dark:text-white">{detailItem.specs.mounts.join(', ')}</span>
                         </div>
                       ) : null}
                       {detailItem.specs.focalLength && (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Focal Length</span>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{detailItem.specs.focalLength}</span>
+                          <span className="text-[#5E5E63] dark:text-[#8E8E93] font-mono text-xs">Focal Length</span>
+                          <span className="font-medium text-black dark:text-white">{detailItem.specs.focalLength}</span>
                         </div>
                       )}
                       {detailItem.specs.aperture && (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Aperture</span>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{detailItem.specs.aperture}</span>
+                          <span className="text-[#5E5E63] dark:text-[#8E8E93] font-mono text-xs">Aperture</span>
+                          <span className="font-medium text-black dark:text-white">{detailItem.specs.aperture}</span>
                         </div>
                       )}
                       {detailItem.specs.weightG && (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Weight</span>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{detailItem.specs.weightG}g</span>
+                          <span className="text-[#5E5E63] dark:text-[#8E8E93] font-mono text-xs">Weight</span>
+                          <span className="font-medium text-black dark:text-white">{detailItem.specs.weightG}g</span>
                         </div>
                       )}
                       {detailItem.specs.filterThread && (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Filter Thread</span>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">{detailItem.specs.filterThread}</span>
+                          <span className="text-[#5E5E63] dark:text-[#8E8E93] font-mono text-xs">Filter Thread</span>
+                          <span className="font-medium text-black dark:text-white">{detailItem.specs.filterThread}</span>
                         </div>
                       )}
                     </>
@@ -763,10 +783,10 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
             {/* Notes */}
             {detailItem.notes && (
               <div className="mb-4">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">
+                <span className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93] block mb-1">
                   Item Notes
                 </span>
-                <p className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="p-3 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] text-xs text-black dark:text-white leading-relaxed">
                   {detailItem.notes}
                 </p>
               </div>
@@ -781,9 +801,9 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                   setEditingItem(toEdit);
                   setIsModalOpen(true);
                 }}
-                className="min-h-[44px] py-2.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.97] transition-all cursor-pointer"
+                className="min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-black/10 dark:hover:bg-white/10 active:scale-[0.97] transition-all cursor-pointer"
               >
-                <Edit2 className="w-4 h-4 text-slate-500" />
+                <Edit2 className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
                 <span>Edit Item</span>
               </button>
 
@@ -793,7 +813,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                   setDetailItem(null);
                   setDeleteConfirmItem(toDelete);
                 }}
-                className="min-h-[44px] py-2.5 px-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/50 active:scale-[0.97] transition-all cursor-pointer"
+                className="min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#FF2D20]/10 text-[#FF2D20] font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-[#FF2D20]/15 active:scale-[0.97] transition-all cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Delete</span>
@@ -806,18 +826,18 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
       {/* Delete Item Confirmation Dialog */}
       {deleteConfirmItem && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-200 dark:border-slate-700 shadow-2xl text-center">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <div className="w-full max-w-sm bg-white dark:bg-[#121212] rounded-3xl p-5 border border-black/[0.08] dark:border-white/[0.08] shadow-2xl text-center">
+            <h3 className="text-base font-bold text-black dark:text-white">
               Delete "{deleteConfirmItem.name}"?
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">
+            <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-1 mb-5">
               This will remove the item from your inventory and any packing lists.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmItem(null)}
-                className="min-h-[44px] py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold active:scale-[0.97] cursor-pointer"
+                className="min-h-[44px] py-2.5 rounded-xl bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white text-xs font-semibold active:scale-[0.97] cursor-pointer"
               >
                 Cancel
               </button>
@@ -827,7 +847,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                   onDeleteGear(deleteConfirmItem.id);
                   setDeleteConfirmItem(null);
                 }}
-                className="min-h-[44px] py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold active:scale-[0.97] cursor-pointer"
+                className="min-h-[44px] py-2.5 rounded-xl bg-[#FF2D20] text-white text-xs font-semibold active:scale-[0.97] cursor-pointer"
               >
                 Delete
               </button>
@@ -879,7 +899,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#FF2D20]">
+                <span className="text-xs font-mono uppercase tracking-[0.08em] text-[#FF2D20]">
                   Insurance-Ready Vault Export
                 </span>
                 <h3
@@ -893,7 +913,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                 type="button"
                 aria-label="Close export dialog"
                 onClick={() => setIsInsuranceSheetOpen(false)}
-                className="w-9 h-9 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -901,7 +921,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
 
             <div className="grid grid-cols-3 gap-2">
               <div className="p-3 rounded-2xl bg-[#F2F2F2] dark:bg-[#1E1E1E] border border-black/[0.06] dark:border-white/[0.06]">
-                <span className="text-[10px] font-mono uppercase text-[#6E6E73] dark:text-[#8E8E93] block">
+                <span className="text-xs font-mono uppercase text-[#5E5E63] dark:text-[#8E8E93] block">
                   Items
                 </span>
                 <span className="text-base font-bold font-mono text-black dark:text-white">
@@ -909,7 +929,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                 </span>
               </div>
               <div className="p-3 rounded-2xl bg-[#F2F2F2] dark:bg-[#1E1E1E] border border-black/[0.06] dark:border-white/[0.06]">
-                <span className="text-[10px] font-mono uppercase text-[#6E6E73] dark:text-[#8E8E93] block">
+                <span className="text-xs font-mono uppercase text-[#5E5E63] dark:text-[#8E8E93] block">
                   Verified
                 </span>
                 <span className="text-base font-bold font-mono text-black dark:text-white">
@@ -917,7 +937,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                 </span>
               </div>
               <div className="p-3 rounded-2xl bg-[#F2F2F2] dark:bg-[#1E1E1E] border border-black/[0.06] dark:border-white/[0.06]">
-                <span className="text-[10px] font-mono uppercase text-[#6E6E73] dark:text-[#8E8E93] block">
+                <span className="text-xs font-mono uppercase text-[#5E5E63] dark:text-[#8E8E93] block">
                   Insured
                 </span>
                 <span className="text-sm font-bold font-mono text-black dark:text-white truncate block">
@@ -957,7 +977,7 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                   downloadInsuranceReportHtml(gear, { photographerName, studioName });
                   setIsInsuranceSheetOpen(false);
                 }}
-                className="w-full min-h-[40px] px-4 py-2 rounded-full text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2 rounded-full text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Save Standalone HTML Copy</span>

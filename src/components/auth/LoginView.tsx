@@ -167,7 +167,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFDFD] dark:bg-[#000000] flex flex-col justify-center px-4 py-8 sm:px-6 transition-colors">
+    <div className="min-h-screen bg-[#F2F2F2] dark:bg-[#000000] flex flex-col justify-center px-4 py-8 sm:px-6 transition-colors">
       <div className="w-full max-w-md mx-auto space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-3">
@@ -178,20 +178,20 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           </div>
 
           <div>
-            <span className="text-[11px] font-mono tracking-widest uppercase text-[#FF2D20]">
+            <span className="text-xs font-mono tracking-widest uppercase text-[#FF2D20]">
               Photographer Access Portal
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display mt-0.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white tracking-tight font-display mt-0.5">
               Lightbag
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto mt-1 leading-relaxed">
+            <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] max-w-xs mx-auto mt-1 leading-relaxed">
               Authenticate with your verified credentials to access your gear inventory, photoshoot checklists &amp; weather forecast intelligence.
             </p>
           </div>
         </div>
 
         {/* Main Card Container */}
-        <div className="bg-white dark:bg-[#121212] rounded-[32px] border border-slate-200/90 dark:border-white/[0.08] shadow-xl shadow-slate-200/50 dark:shadow-none p-6 sm:p-7 space-y-5">
+        <div className="bg-white dark:bg-[#121212] rounded-[32px] border border-black/[0.08] dark:border-white/[0.08] shadow-xl shadow-black/[0.06] dark:shadow-none p-6 sm:p-7 space-y-5">
           {/* Social Sign In Actions (Firebase Auth) */}
           <div className="space-y-2.5">
             {/* Google Login Button */}
@@ -200,7 +200,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isLoading}
-              className="w-full py-3 px-4 rounded-2xl bg-white dark:bg-[#1E1E1E] hover:bg-slate-50 dark:hover:bg-[#252525] border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-3 active:scale-98 disabled:opacity-70 cursor-pointer"
+              className="w-full py-3 px-4 rounded-2xl bg-white dark:bg-[#1E1E1E] hover:bg-[#F2F2F2] dark:hover:bg-[#252525] border border-black/[0.12] dark:border-white/[0.08] text-black dark:text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-3 active:scale-98 disabled:opacity-70 cursor-pointer"
             >
               {authenticatingProvider === 'google' ? (
                 <Loader2 className="w-4 h-4 animate-spin text-[#FF2D20]" />
@@ -246,8 +246,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
           {/* Divider */}
           <div className="relative flex items-center justify-center">
-            <div className="w-full border-t border-slate-100 dark:border-white/[0.08]" />
-            <span className="absolute px-3 bg-white dark:bg-[#121212] text-[11px] font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+            <div className="w-full border-t border-black/[0.08] dark:border-white/[0.08]" />
+            <span className="absolute px-3 bg-white dark:bg-[#121212] text-xs font-mono text-[#5E5E63] dark:text-[#8E8E93] uppercase tracking-wider">
               or with email credentials
             </span>
           </div>
@@ -483,7 +483,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         </div>
 
         {/* Security & Privacy Badges */}
-        <div className="flex items-center justify-center gap-6 text-[11px] text-slate-400 dark:text-slate-500">
+        <div className="flex items-center justify-center gap-6 text-xs text-[#5E5E63] dark:text-[#8E8E93]">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>Firebase Security</span>
@@ -499,11 +499,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         </div>
 
         {/* Legal Links (Requirement 4) */}
-        <div className="flex items-center justify-center gap-4 text-xs text-slate-400 dark:text-slate-500 pt-1">
+        <div className="flex items-center justify-center gap-4 text-xs text-[#5E5E63] dark:text-[#8E8E93] pt-1">
           <button
             type="button"
             onClick={() => setLegalModalType('privacy')}
-            className="hover:text-slate-700 dark:hover:text-slate-300 underline underline-offset-2 cursor-pointer transition-colors"
+            className="hover:text-black dark:hover:text-white underline underline-offset-2 cursor-pointer transition-colors"
           >
             Privacy Policy
           </button>
@@ -511,7 +511,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           <button
             type="button"
             onClick={() => setLegalModalType('terms')}
-            className="hover:text-slate-700 dark:hover:text-slate-300 underline underline-offset-2 cursor-pointer transition-colors"
+            className="hover:text-black dark:hover:text-white underline underline-offset-2 cursor-pointer transition-colors"
           >
             Terms of Use
           </button>

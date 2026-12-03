@@ -158,13 +158,13 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
       case 'partly-cloudy':
         return <CloudSun className="w-8 h-8 text-amber-500" />;
       case 'cloudy':
-        return <Cloud className="w-8 h-8 text-slate-400" />;
+        return <Cloud className="w-8 h-8 text-[#5E5E63] dark:text-[#8E8E93]" />;
       case 'rain':
         return <CloudRain className="w-8 h-8 text-sky-500" />;
       case 'windy':
         return <Wind className="w-8 h-8 text-teal-600" />;
       case 'fog':
-        return <Cloud className="w-8 h-8 text-slate-400" />;
+        return <Cloud className="w-8 h-8 text-[#5E5E63] dark:text-[#8E8E93]" />;
       default:
         return <Sun className="w-8 h-8 text-amber-500" />;
     }
@@ -180,32 +180,34 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
       {/* Header */}
       <div className="px-5 py-2 flex items-center justify-between">
         <div>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Solar & ambient light
+          <span className="text-xs font-medium text-[#5E5E63] dark:text-[#8E8E93]">
+            Solar &amp; ambient light
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5 font-display">
-            Light & Weather
+          <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white mt-0.5 font-display">
+            Light &amp; Weather
           </h1>
         </div>
 
         {/* Temperature Unit Segmented Control */}
-        <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700">
+        <div className="flex items-center bg-[#EBEBEB] dark:bg-[#1E1E1E] p-1 rounded-full border border-black/[0.08] dark:border-white/[0.08]">
           <button
+            type="button"
             onClick={() => setUnit('C')}
-            className={`min-h-[32px] px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+            className={`min-h-[36px] min-w-[40px] px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
               unit === 'C'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#3A3A3C] text-black dark:text-white shadow-xs'
+                : 'text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white'
             }`}
           >
             °C
           </button>
           <button
+            type="button"
             onClick={() => setUnit('F')}
-            className={`min-h-[32px] px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+            className={`min-h-[36px] min-w-[40px] px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
               unit === 'F'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#3A3A3C] text-black dark:text-white shadow-xs'
+                : 'text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white'
             }`}
           >
             °F
@@ -217,18 +219,18 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
       <div className="px-4 mt-2">
         <form onSubmit={handleSearch} className="flex items-center gap-2">
           <div className="relative flex-1">
-            <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <MapPin className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="weather-search-input"
               type="text"
               placeholder="Search city, studio, or address..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl pl-10 pr-20 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-slate-400 dark:focus:border-slate-500 shadow-xs"
+              className="w-full bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-2xl pl-10 pr-20 py-2.5 text-xs text-black dark:text-white placeholder:text-[#5E5E63] dark:placeholder:text-[#8E8E93] focus:outline-none focus:border-[#FF2D20] shadow-xs"
             />
             <button
               type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1.5 min-h-[32px] rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold active:scale-[0.97] transition-all cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1.5 min-h-[32px] rounded-xl bg-black dark:bg-white text-white dark:text-black text-xs font-semibold active:scale-[0.97] transition-all cursor-pointer"
             >
               Search
             </button>
@@ -241,7 +243,7 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
             disabled={isGeolocating}
             title="Use my current GPS location"
             aria-label="Use my location"
-            className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-[#FF2D20] hover:border-slate-300 dark:hover:border-slate-600 shadow-xs active:scale-[0.97] transition-all shrink-0 cursor-pointer disabled:opacity-50"
+            className="min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-black dark:text-white hover:text-[#FF2D20] hover:border-black/20 dark:hover:border-white/20 shadow-xs active:scale-[0.97] transition-all shrink-0 cursor-pointer disabled:opacity-50"
           >
             {isGeolocating ? (
               <Loader2 className="w-4 h-4 animate-spin text-[#FF2D20]" />
@@ -277,11 +279,12 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
             {userShootLocations.map((loc) => (
               <button
                 key={loc}
+                type="button"
                 onClick={() => updateLocationAndPersist(loc, undefined)}
                 className={`shrink-0 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-all cursor-pointer active:scale-[0.97] ${
                   selectedLocation === loc && !selectedShootDate
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-black dark:bg-white text-white dark:text-black shadow-xs'
+                    : 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white'
                 }`}
               >
                 {loc.split(',')[0]}
@@ -294,17 +297,17 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
       {/* Shoots Link Dropdown if user has booked shoots */}
       {shoots.length > 0 && (
         <div className="px-4 mt-3">
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center justify-between gap-2">
+          <div className="p-3 bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-[20px] shadow-xs flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white flex items-center justify-center shrink-0">
                 <Calendar className="w-4 h-4" />
               </div>
               <div className="truncate">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                <p className="text-xs font-semibold text-black dark:text-white truncate">
                   Target Shoot
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  Compute sun & forecast for booked shoots
+                <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] truncate">
+                  Compute sun &amp; forecast for booked shoots
                 </p>
               </div>
             </div>
@@ -314,10 +317,10 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
                 const targetShoot = shoots.find((s) => s.location === e.target.value);
                 updateLocationAndPersist(e.target.value, targetShoot?.dateTime);
               }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium focus:outline-none max-w-[170px] truncate shadow-xs cursor-pointer"
+              className="bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] rounded-xl px-2.5 py-1.5 text-xs text-black dark:text-white font-medium focus:outline-none max-w-[170px] truncate cursor-pointer"
             >
               {shoots.map((s) => (
-                <option key={s.id} value={s.location}>
+                <option key={s.id} value={s.location} className="bg-white dark:bg-[#121212] text-black dark:text-white">
                   {s.title}
                 </option>
               ))}
@@ -330,64 +333,64 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
       {loading && !weatherData && (
         <div className="p-8 text-center space-y-3">
           <div className="w-8 h-8 border-2 border-[#FF2D20] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-400">Loading forecast & sun times...</p>
+          <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93]">Loading forecast &amp; sun times...</p>
         </div>
       )}
 
       {weatherData && (
         <div className="px-4 mt-4 space-y-3">
           {/* Main Weather Card */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs relative overflow-hidden">
+          <div className="p-5 rounded-[28px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] shadow-xs relative overflow-hidden">
             <div className="flex items-start justify-between">
               <div>
-                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-xs">
+                <div className="flex items-center gap-1.5 text-[#5E5E63] dark:text-[#8E8E93] text-xs">
                   <MapPin className="w-3.5 h-3.5 text-[#FF2D20]" />
-                  <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[200px]">
+                  <span className="font-semibold text-black dark:text-white truncate max-w-[200px]">
                     {weatherData.locationName}
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono">
+                  <span className="text-4xl font-extrabold tracking-tight text-black dark:text-white font-mono">
                     {unit === 'F' ? weatherData.temperatureF : weatherData.temperatureC}°
                   </span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-semibold text-[#5E5E63] dark:text-[#8E8E93]">
                     {weatherData.conditionText}
                   </span>
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-700/60 border border-slate-100 dark:border-slate-700">
+              <div className="p-2.5 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08]">
                 {getWeatherIcon(weatherData.conditionCode)}
               </div>
             </div>
 
             {/* Quick Metrics */}
-            <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-700 text-xs">
+            <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-black/[0.08] dark:border-white/[0.08] text-xs">
               <div className="flex items-center gap-2">
-                <Wind className="w-4 h-4 text-slate-400" />
+                <Wind className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
                 <div>
-                  <span className="text-[10px] text-slate-400 block">Wind</span>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93] block">Wind</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {weatherData.windSpeedMph} mph
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <Droplets className="w-4 h-4 text-slate-400" />
+                <Droplets className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
                 <div>
-                  <span className="text-[10px] text-slate-400 block">Humidity</span>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93] block">Humidity</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {weatherData.humidity}%
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <Cloud className="w-4 h-4 text-slate-400" />
+                <Cloud className="w-4 h-4 text-[#5E5E63] dark:text-[#8E8E93]" />
                 <div>
-                  <span className="text-[10px] text-slate-400 block">Cloud Cover</span>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93] block">Clouds</span>
+                  <span className="font-mono font-semibold text-black dark:text-white">
                     {weatherData.cloudCover}%
                   </span>
                 </div>
@@ -395,7 +398,7 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
             </div>
 
             {weatherData.notice && (
-              <div className="mt-3 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300 text-[11px] leading-snug">
+              <div className="mt-3 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300 text-xs leading-snug">
                 {weatherData.notice}
               </div>
             )}
@@ -404,9 +407,9 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
           {/* Golden Hour & Blue Hour Hero (Requirement 17) */}
           <div className="grid grid-cols-2 gap-3">
             {/* Evening Golden Hour */}
-            <div className="p-4 rounded-3xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 relative overflow-hidden">
-              <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 mb-1">
-                <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <div className="p-4 rounded-[28px] bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 relative overflow-hidden">
+              <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-400 mb-1">
+                <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span className="text-xs font-bold uppercase tracking-wider font-mono">
                   Golden Hour
                 </span>
@@ -414,16 +417,16 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
               <p className="text-lg font-bold text-amber-950 dark:text-amber-200 font-mono mt-1">
                 {weatherData.goldenHourEvening}
               </p>
-              <div className="flex items-center gap-1 text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-1">
-                <Sunset className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <div className="flex items-center gap-1 text-xs text-amber-900 dark:text-amber-300 mt-1">
+                <Sunset className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                 <span>Sunset: {weatherData.sunsetTime}</span>
               </div>
             </div>
 
             {/* Blue Hour */}
-            <div className="p-4 rounded-3xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/60 relative overflow-hidden">
-              <div className="flex items-center gap-1.5 text-sky-700 dark:text-sky-400 mb-1">
-                <Moon className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <div className="p-4 rounded-[28px] bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/60 relative overflow-hidden">
+              <div className="flex items-center gap-1.5 text-sky-800 dark:text-sky-400 mb-1">
+                <Moon className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                 <span className="text-xs font-bold uppercase tracking-wider font-mono">
                   Blue Hour
                 </span>
@@ -431,28 +434,28 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
               <p className="text-lg font-bold text-sky-950 dark:text-sky-200 font-mono mt-1">
                 {weatherData.blueHourEvening}
               </p>
-              <div className="flex items-center gap-1 text-[11px] text-sky-800/80 dark:text-sky-300/80 mt-1">
-                <Sunrise className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <div className="flex items-center gap-1 text-xs text-sky-900 dark:text-sky-300 mt-1">
+                <Sunrise className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
                 <span>Sunrise: {weatherData.sunriseTime}</span>
               </div>
             </div>
           </div>
 
           {/* Morning Solar Window */}
-          <div className="p-4 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-2">
+          <div className="p-4 rounded-[28px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08]">
+            <span className="text-xs font-semibold text-[#5E5E63] dark:text-[#8E8E93] block mb-2">
               Morning Solar Schedule
             </span>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-700">
-                <span className="text-[10px] text-slate-400 block">Dawn / First Light</span>
-                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+              <div className="p-2.5 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08]">
+                <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93] block">Dawn / First Light</span>
+                <span className="font-mono font-bold text-black dark:text-white">
                   {weatherData.dawnTime}
                 </span>
               </div>
-              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-700">
-                <span className="text-[10px] text-slate-400 block">Morning Golden Hour</span>
-                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+              <div className="p-2.5 rounded-2xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08]">
+                <span className="text-xs text-[#5E5E63] dark:text-[#8E8E93] block">Morning Golden Hour</span>
+                <span className="font-mono font-bold text-black dark:text-white">
                   {weatherData.goldenHourMorning}
                 </span>
               </div>
@@ -460,19 +463,21 @@ export const WeatherForecastView: React.FC<WeatherForecastViewProps> = ({
           </div>
 
           {/* Photography Light Quality Score */}
-          <div className="p-4 rounded-3xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <div className="p-4 rounded-[28px] bg-white dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white">
+              <p className="text-xs font-bold text-black dark:text-white">
                 Lighting Condition: {weatherData.lightQualityScore}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#5E5E63] dark:text-[#8E8E93] mt-0.5">
                 Calculated from cloud opacity and direct sun angle.
               </p>
             </div>
             <button
+              type="button"
               onClick={() => fetchWeather(selectedLocation, selectedShootDate)}
-              className="p-2.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-500 hover:text-slate-900 dark:hover:text-white active:scale-95 transition-all shadow-xs cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] text-[#5E5E63] dark:text-[#8E8E93] hover:text-black dark:hover:text-white flex items-center justify-center active:scale-95 transition-all shadow-xs cursor-pointer shrink-0"
               title="Refresh forecast"
+              aria-label="Refresh forecast"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
