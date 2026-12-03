@@ -89,6 +89,8 @@ export interface GearItem {
   sourceId?: string;
   sourceUrl?: string;
   officialUrl?: string;
+  purchaseValue?: number;
+  purchaseDate?: string;
 }
 
 export interface GearDbSearchResult {
@@ -293,3 +295,31 @@ export interface WeatherForecastData {
   hourly: WeatherHourlyItem[];
   daily: WeatherDailyItem[];
 }
+
+export type SubscriptionTier = 'free' | 'pro' | 'studio';
+
+export type BillingPeriod = 'monthly' | 'annual' | 'lifetime';
+
+export interface SubscriptionState {
+  tier: SubscriptionTier;
+  isActive: boolean;
+  billingPeriod?: BillingPeriod;
+  expiresAt?: string;
+  willRenew?: boolean;
+  isTrial?: boolean;
+  source: 'revenuecat' | 'web-preview' | 'none';
+}
+
+export type PaywallTriggerReason =
+  | 'gear_limit'
+  | 'shoot_limit'
+  | 'moodboard_limit'
+  | 'insurance_export'
+  | 'exif_verify'
+  | 'web_extract'
+  | 'morning_alerts'
+  | 'kit_card_unbranded'
+  | 'studio_feature'
+  | 'settings_upgrade'
+  | 'general';
+

@@ -27,6 +27,9 @@ import {
   RotateCcw,
   Loader2,
   Mail,
+  Crown,
+  CreditCard,
+  Sparkles,
 } from 'lucide-react';
 import {
   AppSettings,
@@ -35,15 +38,32 @@ import {
   TempUnit,
   TimeFormat,
   DateFormat,
+  SubscriptionState,
+  SubscriptionTier,
+  PaywallTriggerReason,
 } from '../../types';
 import { StorageService, playAlertChime } from '../../services/storage';
 import { processProfilePhoto } from '../../utils/imageUtils';
 import { AuthService } from '../../services/authService';
 import { LegalModal } from '../legal/LegalModal';
+import {
+  FREE_MAX_ACTIVE_SHOOTS,
+  FREE_MAX_GEAR_ITEMS,
+  FREE_MAX_MOODBOARD_ITEMS,
+  getTierDisplayName,
+} from '../../utils/entitlements';
+import type { PurchaseResult } from '../../services/subscriptionService';
 
 interface SettingsViewProps {
   settings: AppSettings;
   user: UserProfile | null;
+  subscription?: SubscriptionState;
+  isSubscriptionActionLoading?: boolean;
+  isDevPreviewAvailable?: boolean;
+  onOpenPaywall?: (reason: PaywallTriggerReason) => void;
+  onRestorePurchases?: () => Promise<PurchaseResult>;
+  onOpenManageSubscriptions?: () => Promise<{ url: string; opened: boolean }>;
+  onSetDevPreviewTier?: (tier: SubscriptionTier) => void;
   onUpdateSettings: (newSettings: AppSettings) => void;
   onUpdateUser?: (updatedUser: UserProfile) => void;
   onLogout?: () => void;
@@ -55,6 +75,13 @@ interface SettingsViewProps {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   user,
+  subscription,
+  isSubscriptionActionLoading = false,
+  isDevPreviewAvailable = false,
+  onOpenPaywall,
+  onRestorePurchases,
+  onOpenManageSubscriptions,
+  onSetDevPreviewTier,
   onUpdateSettings,
   onUpdateUser,
   onLogout,
@@ -215,10 +242,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   ];
 
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [billingFeedback, setBillingFeedback] = useState<{
+    type: 'success' | 'info';
+    text: string;
+  } | null>(null);
   const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
+
+  const currentTier: SubscriptionTier = subscription?.tier || 'free';
+
+  const handleRestoreClick = async () => {
+    if (!onRestorePurchases) return;
+    setBillingFeedback(null);
+    const result = await onRestorePurchases();
+    if (result.success) {
+      setBillingFeedback({
+        type: 'success',
+        text: `Restored ${getTierDisplayName(result.state.tier)} membership.`,
+      });
+    } else if (result.error) {
+      setBillingFeedback({ type: 'info', text: result.error });
+    }
+  };
+
+  const handleManageSubscriptionClick = async () => {
+    if (!onOpenManageSubscriptions) return;
+    await onOpenManageSubscriptions();
+  };
 
   const handlePerformDeleteAll = async () => {
     setIsDeletingAccount(true);
+    setDeleteError(null);
     try {
       if (onDeleteAccount) {
         await onDeleteAccount();
@@ -229,7 +283,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       }
     } catch (err: any) {
       console.error('Failed to delete account:', err);
-      alert(
+      setDeleteError(
         err?.message ||
           'Could not delete account. If you have been signed in for a long time, please sign out, sign back in, and try deleting again.'
       );
@@ -258,12 +312,174 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
 
+      {deleteError && (
+        <div
+          role="alert"
+          className="mb-4 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs leading-relaxed"
+        >
+          {deleteError}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECTION 0: SUBSCRIPTION & BILLING (Pulsar Card) */}
+      {/* ========================================================================= */}
+      <div className="mb-6">
+        <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#6E6E73] dark:text-[#8E8E93] px-3 block mb-2">
+          Subscription &amp; Billing
+        </span>
+        <div className="rounded-[28px] bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.06] overflow-hidden text-xs">
+          {/* Current Plan Status */}
+          <div className="p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                  currentTier === 'free'
+                    ? 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white'
+                    : 'bg-[#FF2D20]/15 text-[#FF2D20]'
+                }`}
+              >
+                <Crown className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-black dark:text-white text-sm">
+                    Lightbag {getTierDisplayName(currentTier)}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase ${
+                      currentTier === 'free'
+                        ? 'bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#6E6E73] dark:text-[#8E8E93]'
+                        : 'bg-[#FF2D20] text-white'
+                    }`}
+                  >
+                    {subscription?.isTrial
+                      ? 'Trial'
+                      : subscription?.billingPeriod === 'lifetime'
+                      ? 'Lifetime'
+                      : getTierDisplayName(currentTier)}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                  {currentTier === 'free'
+                    ? `Free limits: ${FREE_MAX_GEAR_ITEMS} gear · ${FREE_MAX_ACTIVE_SHOOTS} active shoots · ${FREE_MAX_MOODBOARD_ITEMS} moodboards`
+                    : subscription?.billingPeriod === 'lifetime'
+                    ? 'Founder Lifetime Pass active'
+                    : subscription?.expiresAt
+                    ? `Active (${subscription.billingPeriod || 'plan'}) • Renews ${subscription.expiresAt.slice(0, 10)}`
+                    : 'Unlimited gear, shoots, exports & EXIF verification'}
+                </div>
+              </div>
+            </div>
+
+            {onOpenPaywall && (
+              <button
+                id="btn-settings-upgrade"
+                type="button"
+                onClick={() => onOpenPaywall('settings_upgrade')}
+                className="shrink-0 min-h-[38px] px-4 py-2 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-semibold text-xs inline-flex items-center gap-1.5 active:scale-[0.97] transition-all cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{currentTier === 'free' ? 'Upgrade' : 'Plans'}</span>
+              </button>
+            )}
+          </div>
+
+          {billingFeedback && (
+            <div
+              className={`px-4 py-2.5 text-[11px] ${
+                billingFeedback.type === 'success'
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-[#F2F2F2] dark:bg-[#1E1E1E] text-[#6E6E73] dark:text-[#8E8E93]'
+              }`}
+            >
+              {billingFeedback.text}
+            </div>
+          )}
+
+          {/* Restore Purchases */}
+          <button
+            id="btn-settings-restore-purchases"
+            type="button"
+            disabled={isSubscriptionActionLoading}
+            onClick={handleRestoreClick}
+            className="w-full p-4 flex items-center justify-between text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <div className="flex items-center gap-3">
+              <RotateCcw
+                className={`w-4 h-4 text-[#8E8E93] ${
+                  isSubscriptionActionLoading ? 'animate-spin' : ''
+                }`}
+              />
+              <span className="font-normal text-black dark:text-white">
+                {isSubscriptionActionLoading ? 'Restoring Purchases…' : 'Restore Purchases'}
+              </span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#8E8E93]" />
+          </button>
+
+          {/* Manage Subscription */}
+          <button
+            id="btn-settings-manage-subscription"
+            type="button"
+            onClick={handleManageSubscriptionClick}
+            className="w-full p-4 flex items-center justify-between text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <CreditCard className="w-4 h-4 text-[#8E8E93]" />
+              <div>
+                <span className="font-normal text-black dark:text-white block">
+                  Manage Subscription
+                </span>
+                <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  Apple App Store / Google Play billing settings
+                </span>
+              </div>
+            </div>
+            <ExternalLink className="w-4 h-4 text-[#8E8E93]" />
+          </button>
+
+          {/* Dev-Only Web Preview Tier Switcher (never rendered in production builds or native apps) */}
+          {isDevPreviewAvailable && onSetDevPreviewTier && (
+            <div className="p-4 flex items-center justify-between bg-[#F2F2F2]/60 dark:bg-[#1E1E1E]/40">
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#FF2D20]">
+                  Dev Preview Tier
+                </div>
+                <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  Web dev simulation only
+                </div>
+              </div>
+              <div className="flex items-center bg-[#EBEBEB] dark:bg-[#1E1E1E] p-1 rounded-full">
+                {(['free', 'pro', 'studio'] as SubscriptionTier[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      onSetDevPreviewTier(t);
+                      triggerSavedToast(`Previewing ${getTierDisplayName(t)} tier`);
+                    }}
+                    className={`px-3 py-1 min-h-[28px] rounded-full text-[11px] font-medium capitalize transition-all cursor-pointer ${
+                      currentTier === t
+                        ? 'bg-[#FFFFFF] dark:bg-[#3A3A3C] text-black dark:text-white shadow-xs'
+                        : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* ========================================================================= */}
       {/* SECTION 1: DISPLAY (Pulsar Card) */}
       {/* ========================================================================= */}
       <div className="mb-6">
         <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#6E6E73] dark:text-[#8E8E93] px-3 block mb-2">
-          Display & Regional
+          Display &amp; Regional
         </span>
         <div className="rounded-[28px] bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.06] overflow-hidden text-xs">
           {/* 1. Appearance / Dark Mode */}

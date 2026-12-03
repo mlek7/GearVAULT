@@ -16,48 +16,119 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128;
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isValidDocument(maxFields) {
-      return request.resource.data.keys().size() <= maxFields;
+    function isValidUserProfile() {
+      let data = request.resource.data;
+      return data.keys().size() <= 25
+        && data.keys().hasOnly([
+          'id', 'email', 'name', 'studioName', 'avatarUrl',
+          'provider', 'role', 'settings', 'createdAt', 'updatedAt',
+          'lastLoginAt', 'emailVerified'
+        ])
+        && (!('id' in data) || (data.id is string && data.id == request.auth.uid))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 128))
+        && (!('studioName' in data) || (data.studioName is string && data.studioName.size() <= 128))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 256))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1048576));
     }
 
-    function hasMatchingId(docId) {
-      return request.resource.data.id is string && request.resource.data.id == docId;
+    function isValidGear(gearId) {
+      let data = request.resource.data;
+      return data.keys().size() <= 35
+        && data.keys().hasOnly([
+          'id', 'name', 'category', 'subcategory', 'serialNumber',
+          'image', 'notes', 'brand', 'createdAt', 'exifMetadata',
+          'specs', 'keySpecs', 'source', 'sourceId', 'sourceUrl',
+          'officialUrl', 'purchaseValue', 'purchaseDate'
+        ])
+        && data.id is string && data.id == gearId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 256
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 64
+        && (!('serialNumber' in data) || (data.serialNumber is string && data.serialNumber.size() <= 128))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 8192))
+        && (!('image' in data) || (data.image is string && data.image.size() <= 1048576))
+        && (!('purchaseValue' in data) || (data.purchaseValue is number && data.purchaseValue >= 0))
+        && (!('purchaseDate' in data) || (data.purchaseDate is string && data.purchaseDate.size() <= 32));
     }
 
-    // User root profile document
+    function isValidShoot(shootId) {
+      let data = request.resource.data;
+      return data.keys().size() <= 25
+        && data.keys().hasOnly([
+          'id', 'title', 'clientName', 'dateTime', 'location',
+          'shootType', 'generalNotes', 'createdAt'
+        ])
+        && data.id is string && data.id == shootId
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 256
+        && data.dateTime is string && data.dateTime.size() > 0 && data.dateTime.size() <= 64
+        && (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 128))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 512))
+        && (!('generalNotes' in data) || (data.generalNotes is string && data.generalNotes.size() <= 8192));
+    }
+
+    function isValidPacking(packingId) {
+      let data = request.resource.data;
+      return data.keys().size() <= 20
+        && data.keys().hasOnly(['id', 'shootId', 'gearId', 'status', 'customNotes'])
+        && data.id is string && data.id == packingId
+        && data.shootId is string && data.shootId.size() > 0 && data.shootId.size() <= 128
+        && data.gearId is string && data.gearId.size() > 0 && data.gearId.size() <= 128
+        && data.status in ['Needed', 'Packed', 'Missing']
+        && (!('customNotes' in data) || (data.customNotes is string && data.customNotes.size() <= 2048));
+    }
+
+    function isValidMoodboard(moodboardId) {
+      let data = request.resource.data;
+      return data.keys().size() <= 20
+        && data.keys().hasOnly([
+          'id', 'shootId', 'imageUrl', 'caption', 'externalLink',
+          'colorPalette', 'category', 'createdAt'
+        ])
+        && data.id is string && data.id == moodboardId
+        && data.shootId is string && data.shootId.size() > 0 && data.shootId.size() <= 128
+        && data.imageUrl is string && data.imageUrl.size() > 0 && data.imageUrl.size() <= 1048576
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 2048))
+        && (!('externalLink' in data) || (data.externalLink is string && data.externalLink.size() <= 2048))
+        && (!('colorPalette' in data) || (data.colorPalette is list && data.colorPalette.size() <= 12));
+    }
+
+    // User root profile document (single-doc get/write/delete only; never list all users)
     match /users/{userId} {
-      allow read, delete: if isOwner(userId) && isValidId(userId);
-      allow create, update: if isOwner(userId) && isValidId(userId) && isValidDocument(25);
+      allow get, delete: if isOwner(userId) && isValidId(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidUserProfile();
 
-      // Gear subcollection
+      // Gear subcollection (list does not evaluate unbound {gearId} path variable)
       match /gear/{gearId} {
-        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(gearId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(gearId);
         allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(gearId)
-          && isValidDocument(35) && hasMatchingId(gearId);
+          && isValidGear(gearId);
       }
 
       // Shoots subcollection
       match /shoots/{shootId} {
-        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(shootId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(shootId);
         allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(shootId)
-          && isValidDocument(25) && hasMatchingId(shootId);
+          && isValidShoot(shootId);
       }
 
       // Packing checklist subcollection
       match /packing/{packingId} {
-        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(packingId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(packingId);
         allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(packingId)
-          && isValidDocument(20) && hasMatchingId(packingId);
+          && isValidPacking(packingId);
       }
 
       // Moodboards subcollection
       match /moodboards/{moodboardId} {
-        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(moodboardId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(moodboardId);
         allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(moodboardId)
-          && isValidDocument(20) && hasMatchingId(moodboardId);
+          && isValidMoodboard(moodboardId);
       }
     }
   }

@@ -9,12 +9,14 @@
         "email": { "type": "string", "maxLength": 256 },
         "name": { "type": "string", "maxLength": 128 },
         "studioName": { "type": "string", "maxLength": 128 },
-        "avatarUrl": { "type": "string", "maxLength": 2097152 },
+        "avatarUrl": { "type": "string", "maxLength": 1048576 },
         "provider": { "type": "string", "maxLength": 32 },
         "role": { "type": "string", "maxLength": 64 },
         "settings": { "type": "object" },
         "createdAt": { "type": "string", "maxLength": 64 },
-        "updatedAt": { "type": "string", "maxLength": 64 }
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 },
+        "emailVerified": { "type": "boolean" }
       },
       "required": ["id", "email", "name"]
     },
@@ -26,35 +28,39 @@
         "id": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 256 },
         "brand": { "type": "string", "maxLength": 128 },
-        "model": { "type": "string", "maxLength": 256 },
         "category": { "type": "string", "maxLength": 64 },
+        "subcategory": { "type": "string", "maxLength": 64 },
         "serialNumber": { "type": "string", "maxLength": 128 },
-        "notes": { "type": "string", "maxLength": 4096 },
-        "imageUrl": { "type": "string", "maxLength": 2097152 },
-        "source": { "type": "string", "maxLength": 64 },
-        "sourceUrl": { "type": "string", "maxLength": 2048 },
+        "notes": { "type": "string", "maxLength": 8192 },
+        "image": { "type": "string", "maxLength": 1048576 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "exifMetadata": { "type": "object" },
         "specs": { "type": "object" },
-        "keySpecs": { "type": "object" }
+        "keySpecs": { "type": "object" },
+        "source": { "type": "string", "maxLength": 64 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "sourceUrl": { "type": "string", "maxLength": 2048 },
+        "officialUrl": { "type": "string", "maxLength": 2048 },
+        "purchaseValue": { "type": "number" },
+        "purchaseDate": { "type": "string", "maxLength": 32 }
       },
       "required": ["id", "name", "category"]
     },
     "Shoot": {
       "title": "Shoot",
-      "description": "Scheduled photoshoot with date, timing, and gear allocations",
+      "description": "Scheduled photoshoot with date, timing, and notes",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 256 },
         "clientName": { "type": "string", "maxLength": 128 },
-        "date": { "type": "string", "maxLength": 32 },
-        "startTime": { "type": "string", "maxLength": 16 },
-        "endTime": { "type": "string", "maxLength": 16 },
-        "locationName": { "type": "string", "maxLength": 256 },
-        "address": { "type": "string", "maxLength": 512 },
-        "gearIds": { "type": "array" },
-        "status": { "type": "string", "maxLength": 32 }
+        "dateTime": { "type": "string", "maxLength": 64 },
+        "location": { "type": "string", "maxLength": 512 },
+        "shootType": { "type": "string", "maxLength": 64 },
+        "generalNotes": { "type": "string", "maxLength": 8192 },
+        "createdAt": { "type": "string", "maxLength": 64 }
       },
-      "required": ["id", "title", "date"]
+      "required": ["id", "title", "dateTime"]
     },
     "PackingItem": {
       "title": "PackingItem",
@@ -64,11 +70,10 @@
         "id": { "type": "string", "maxLength": 128 },
         "shootId": { "type": "string", "maxLength": 128 },
         "gearId": { "type": "string", "maxLength": 128 },
-        "customName": { "type": "string", "maxLength": 256 },
-        "packed": { "type": "boolean" },
-        "category": { "type": "string", "maxLength": 64 }
+        "status": { "type": "string", "enum": ["Needed", "Packed", "Missing"] },
+        "customNotes": { "type": "string", "maxLength": 2048 }
       },
-      "required": ["id", "shootId"]
+      "required": ["id", "shootId", "gearId", "status"]
     },
     "MoodboardItem": {
       "title": "MoodboardItem",
@@ -77,10 +82,12 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "shootId": { "type": "string", "maxLength": 128 },
-        "imageUrl": { "type": "string", "maxLength": 2097152 },
-        "title": { "type": "string", "maxLength": 256 },
-        "notes": { "type": "string", "maxLength": 4096 },
-        "sourceUrl": { "type": "string", "maxLength": 2048 }
+        "imageUrl": { "type": "string", "maxLength": 1048576 },
+        "caption": { "type": "string", "maxLength": 2048 },
+        "externalLink": { "type": "string", "maxLength": 2048 },
+        "colorPalette": { "type": "array" },
+        "category": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "shootId", "imageUrl"]
     }

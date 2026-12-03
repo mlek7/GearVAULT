@@ -36,6 +36,8 @@ import {
   PackingStatus,
   AppSettings,
   WeatherForecastData,
+  PaywallTriggerReason,
+  SubscriptionTier,
 } from '../../types';
 import { formatShootDate, formatShootTime, formatRelativeTime } from '../../utils/dateUtils';
 import { PackingSelectorModal } from './PackingSelectorModal';
@@ -44,6 +46,7 @@ import { FullscreenImageViewer } from '../moodboard/FullscreenImageViewer';
 import { ShootModal } from './ShootModal';
 import { playAlertChime } from '../../services/storage';
 import { getPhotographyWeather } from '../../services/weatherService';
+import { canAddMoodboardItem } from '../../utils/entitlements';
 
 interface ShootHubViewProps {
   shoot: Shoot;
@@ -51,6 +54,8 @@ interface ShootHubViewProps {
   packingList: PackingItem[];
   moodboards: MoodboardItem[];
   settings: AppSettings;
+  subscriptionTier?: SubscriptionTier;
+  onOpenPaywall?: (reason: PaywallTriggerReason) => void;
   onBack: () => void;
   onUpdateShoot: (shoot: Shoot) => void;
   onDeleteShoot: (shootId: string) => void;
@@ -67,6 +72,8 @@ export const ShootHubView: React.FC<ShootHubViewProps> = ({
   packingList,
   moodboards,
   settings,
+  subscriptionTier = 'free',
+  onOpenPaywall,
   onBack,
   onUpdateShoot,
   onDeleteShoot,
@@ -196,6 +203,14 @@ export const ShootHubView: React.FC<ShootHubViewProps> = ({
     navigator.clipboard.writeText(shoot.location);
     setCopiedLocation(true);
     setTimeout(() => setCopiedLocation(false), 2000);
+  };
+
+  const handleOpenAddMoodboard = () => {
+    if (!canAddMoodboardItem(subscriptionTier, moodboards.length)) {
+      onOpenPaywall?.('moodboard_limit');
+      return;
+    }
+    setIsMoodboardModalOpen(true);
   };
 
   return (
@@ -781,8 +796,8 @@ export const ShootHubView: React.FC<ShootHubViewProps> = ({
             </div>
             <button
               id="btn-add-moodboard-item"
-              onClick={() => setIsMoodboardModalOpen(true)}
-              className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all"
+              onClick={handleOpenAddMoodboard}
+              className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Inspiration</span>
@@ -882,8 +897,8 @@ export const ShootHubView: React.FC<ShootHubViewProps> = ({
                 this photoshoot.
               </p>
               <button
-                onClick={() => setIsMoodboardModalOpen(true)}
-                className="inline-flex items-center gap-2 py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all"
+                onClick={handleOpenAddMoodboard}
+                className="inline-flex items-center gap-2 py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First Inspiration</span>
@@ -992,6 +1007,8 @@ export const ShootHubView: React.FC<ShootHubViewProps> = ({
         isOpen={isMoodboardModalOpen}
         onClose={() => setIsMoodboardModalOpen(false)}
         shootId={shoot.id}
+        subscriptionTier={subscriptionTier}
+        onOpenPaywall={onOpenPaywall}
         onAddMoodboardItem={onAddMoodboardItem}
       />
 

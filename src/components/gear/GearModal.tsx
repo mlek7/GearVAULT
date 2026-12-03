@@ -20,6 +20,7 @@ import {
   GearDbSearchResult,
 } from '../../types';
 import { apiUrl } from '../../services/api';
+import { compressImageDataUrl } from '../../utils/imageUtils';
 import {
   GEAR_CHIPS,
   GearChipId,
@@ -58,6 +59,8 @@ export const GearModal: React.FC<GearModalProps> = ({
   // Optional personal fields for Add Flow
   const [addSerialNumber, setAddSerialNumber] = useState('');
   const [addPersonalNotes, setAddPersonalNotes] = useState('');
+  const [addPurchaseValue, setAddPurchaseValue] = useState('');
+  const [addPurchaseDate, setAddPurchaseDate] = useState('');
 
   // Edit Mode States (for editing existing saved gear)
   const [editName, setEditName] = useState('');
@@ -66,6 +69,8 @@ export const GearModal: React.FC<GearModalProps> = ({
   const [editSerialNumber, setEditSerialNumber] = useState('');
   const [editImage, setEditImage] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editPurchaseValue, setEditPurchaseValue] = useState('');
+  const [editPurchaseDate, setEditPurchaseDate] = useState('');
   const [editShowPresets, setEditShowPresets] = useState(false);
   const [editExifMetadata, setEditExifMetadata] = useState<GearExifMetadata | undefined>(undefined);
   const [editSpecs, setEditSpecs] = useState<GearSpecs | undefined>(undefined);
@@ -87,6 +92,12 @@ export const GearModal: React.FC<GearModalProps> = ({
       setEditSerialNumber(initialItem.serialNumber || '');
       setEditImage(initialItem.image || '');
       setEditNotes(initialItem.notes || '');
+      setEditPurchaseValue(
+        typeof initialItem.purchaseValue === 'number' && initialItem.purchaseValue > 0
+          ? String(initialItem.purchaseValue)
+          : ''
+      );
+      setEditPurchaseDate(initialItem.purchaseDate || '');
       setEditExifMetadata(initialItem.exifMetadata);
       setEditSpecs(initialItem.specs);
       setEditKeySpecs(initialItem.keySpecs);
@@ -107,6 +118,8 @@ export const GearModal: React.FC<GearModalProps> = ({
       setIsDownloadingPhoto(false);
       setAddSerialNumber('');
       setAddPersonalNotes('');
+      setAddPurchaseValue('');
+      setAddPurchaseDate('');
     }
   }, [initialItem, isOpen]);
 
@@ -180,13 +193,11 @@ export const GearModal: React.FC<GearModalProps> = ({
         const res = await fetch(fetchUrl);
         if (res.ok) {
           const blob = await res.blob();
-          const reader = new FileReader();
-          reader.onload = () => {
-            if (typeof reader.result === 'string') {
-              setDownloadedPhoto(reader.result);
-            }
-          };
-          reader.readAsDataURL(blob);
+          const compressed = await compressImageDataUrl(blob, {
+            maxWidth: 1200,
+            quality: 0.78,
+          });
+          setDownloadedPhoto(compressed);
         }
       } catch (err) {
         console.warn('Failed to pre-download photo:', err);
@@ -251,6 +262,13 @@ export const GearModal: React.FC<GearModalProps> = ({
           : selectedGearItem.imageUrl
         : defaultFallbackImage);
 
+    const parsedAddValue = parseFloat(addPurchaseValue);
+    const cleanAddPurchaseValue =
+      Number.isFinite(parsedAddValue) && parsedAddValue > 0
+        ? Math.round(parsedAddValue * 100) / 100
+        : undefined;
+    const cleanAddPurchaseDate = addPurchaseDate.trim() || undefined;
+
     const newItem: GearItem = {
       id: `gear-${Date.now()}`,
       name: selectedGearItem.model,
@@ -283,6 +301,10 @@ export const GearModal: React.FC<GearModalProps> = ({
       sourceId: selectedGearItem.id,
       sourceUrl: selectedGearItem.sourceUrl || selectedGearItem.officialUrl,
       officialUrl: selectedGearItem.officialUrl || selectedGearItem.sourceUrl,
+      ...(cleanAddPurchaseValue !== undefined
+        ? { purchaseValue: cleanAddPurchaseValue }
+        : {}),
+      ...(cleanAddPurchaseDate ? { purchaseDate: cleanAddPurchaseDate } : {}),
     };
 
     onSave(newItem);
@@ -294,7 +316,14 @@ export const GearModal: React.FC<GearModalProps> = ({
     e.preventDefault();
     if (!initialItem || !editName.trim()) return;
 
-    const updatedItem: GearItem = {
+    const parsedEditValue = parseFloat(editPurchaseValue);
+    const cleanEditPurchaseValue =
+      Number.isFinite(parsedEditValue) && parsedEditValue > 0
+        ? Math.round(parsedEditValue * 100) / 100
+        : undefined;
+    const cleanEditPurchaseDate = editPurchaseDate.trim() || undefined;
+
+    const baseItem: GearItem = {
       ...initialItem,
       name: editName.trim(),
       category: editCategory,
@@ -314,21 +343,42 @@ export const GearModal: React.FC<GearModalProps> = ({
       officialUrl: editOfficialUrl,
     };
 
-    onSave(updatedItem);
+    if (cleanEditPurchaseValue !== undefined) {
+      baseItem.purchaseValue = cleanEditPurchaseValue;
+    } else {
+      delete baseItem.purchaseValue;
+    }
+
+    if (cleanEditPurchaseDate) {
+      baseItem.purchaseDate = cleanEditPurchaseDate;
+    } else {
+      delete baseItem.purchaseDate;
+    }
+
+    onSave(baseItem);
     onClose();
   };
 
-  const handleEditFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setEditImage(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageDataUrl(file, {
+        maxWidth: 1200,
+        quality: 0.78,
+      });
+      setEditImage(compressed);
+    } catch (err) {
+      console.warn('Image compression failed, using original file:', err);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setEditImage(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   return (
@@ -782,6 +832,37 @@ export const GearModal: React.FC<GearModalProps> = ({
                       />
                     </div>
 
+                    {/* Purchase Value & Date (for Insurance Valuation) */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] block mb-1">
+                          Purchase Value ($)
+                        </label>
+                        <input
+                          id="add-purchase-value"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="e.g., 2499"
+                          value={addPurchaseValue}
+                          onChange={(e) => setAddPurchaseValue(e.target.value)}
+                          className="w-full bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] rounded-[16px] px-3.5 py-2.5 text-xs text-black dark:text-white font-mono placeholder:text-[#8E8E93] focus:outline-none focus:border-[#FF2D20]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] block mb-1">
+                          Purchase Date
+                        </label>
+                        <input
+                          id="add-purchase-date"
+                          type="date"
+                          value={addPurchaseDate}
+                          onChange={(e) => setAddPurchaseDate(e.target.value)}
+                          className="w-full bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] rounded-[16px] px-3.5 py-2.5 text-xs text-black dark:text-white font-mono focus:outline-none focus:border-[#FF2D20]"
+                        />
+                      </div>
+                    </div>
+
                     {/* Personal Notes / Condition */}
                     <div>
                       <label className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] block mb-1">
@@ -890,6 +971,37 @@ export const GearModal: React.FC<GearModalProps> = ({
                   value={editSerialNumber}
                   onChange={(e) => setEditSerialNumber(e.target.value)}
                   className="w-full bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] rounded-[18px] px-3.5 py-2.5 text-xs text-black dark:text-white font-mono placeholder:text-[#8E8E93] focus:outline-none focus:border-[#FF2D20]"
+                />
+              </div>
+            </div>
+
+            {/* Purchase Value & Date Grid */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#6E6E73] dark:text-[#8E8E93] block mb-1.5">
+                  Purchase Value ($)
+                </label>
+                <input
+                  id="gear-input-purchase-value"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="e.g., 2499"
+                  value={editPurchaseValue}
+                  onChange={(e) => setEditPurchaseValue(e.target.value)}
+                  className="w-full bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] rounded-[18px] px-3.5 py-2.5 text-xs text-black dark:text-white font-mono placeholder:text-[#8E8E93] focus:outline-none focus:border-[#FF2D20]"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#6E6E73] dark:text-[#8E8E93] block mb-1.5">
+                  Purchase Date
+                </label>
+                <input
+                  id="gear-input-purchase-date"
+                  type="date"
+                  value={editPurchaseDate}
+                  onChange={(e) => setEditPurchaseDate(e.target.value)}
+                  className="w-full bg-[#EBEBEB] dark:bg-[#1E1E1E] border border-black/[0.08] dark:border-white/[0.08] rounded-[18px] px-3.5 py-2.5 text-xs text-black dark:text-white font-mono focus:outline-none focus:border-[#FF2D20]"
                 />
               </div>
             </div>

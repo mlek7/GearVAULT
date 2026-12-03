@@ -1,12 +1,23 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Palette, ExternalLink, Trash2, Image as ImageIcon, Sparkles, Filter } from 'lucide-react';
-import { Shoot, MoodboardItem } from '../../types';
+import { Plus, Palette, Trash2 } from 'lucide-react';
+import {
+  Shoot,
+  MoodboardItem,
+  PaywallTriggerReason,
+  SubscriptionTier,
+} from '../../types';
 import { MoodboardModal } from './MoodboardModal';
 import { FullscreenImageViewer } from './FullscreenImageViewer';
+import {
+  canAddMoodboardItem,
+  FREE_MAX_MOODBOARD_ITEMS,
+} from '../../utils/entitlements';
 
 interface MoodboardsViewProps {
   shoots: Shoot[];
   moodboards: MoodboardItem[];
+  subscriptionTier?: SubscriptionTier;
+  onOpenPaywall?: (reason: PaywallTriggerReason) => void;
   onAddMoodboardItem: (item: MoodboardItem) => void;
   onDeleteMoodboardItem: (id: string) => void;
   onOpenShoot?: (shootId: string) => void;
@@ -15,6 +26,8 @@ interface MoodboardsViewProps {
 export const MoodboardsView: React.FC<MoodboardsViewProps> = ({
   shoots,
   moodboards,
+  subscriptionTier = 'free',
+  onOpenPaywall,
   onAddMoodboardItem,
   onDeleteMoodboardItem,
   onOpenShoot,
@@ -22,6 +35,14 @@ export const MoodboardsView: React.FC<MoodboardsViewProps> = ({
   const [selectedShootId, setSelectedShootId] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
+
+  const handleOpenAddMoodboard = () => {
+    if (!canAddMoodboardItem(subscriptionTier, moodboards.length)) {
+      onOpenPaywall?.('moodboard_limit');
+      return;
+    }
+    setIsModalOpen(true);
+  };
 
   // Map shoot IDs to shoot titles for badges
   const shootMap = useMemo(() => new Map(shoots.map((s) => [s.id, s])), [shoots]);
@@ -39,7 +60,8 @@ export const MoodboardsView: React.FC<MoodboardsViewProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#6E6E73] dark:text-[#8E8E93]">
-            Visual direction & styling
+            Visual direction • {moodboards.length}
+            {subscriptionTier === 'free' ? `/${FREE_MAX_MOODBOARD_ITEMS}` : ''}
           </span>
           <h1 className="text-2xl font-normal tracking-[-0.03em] text-black dark:text-white mt-0.5">
             Moodboards
@@ -48,7 +70,7 @@ export const MoodboardsView: React.FC<MoodboardsViewProps> = ({
 
         <button
           id="btn-add-moodboard-image"
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenAddMoodboard}
           className="inline-flex items-center gap-1.5 min-h-[44px] py-2.5 px-4 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" />
@@ -103,7 +125,7 @@ export const MoodboardsView: React.FC<MoodboardsViewProps> = ({
             Curate visual references, poses, lighting set-ups, and color grading inspirations for your shoots.
           </p>
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={handleOpenAddMoodboard}
             className="inline-flex items-center gap-2 py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -196,6 +218,8 @@ export const MoodboardsView: React.FC<MoodboardsViewProps> = ({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         shootId={defaultShootId}
+        subscriptionTier={subscriptionTier}
+        onOpenPaywall={onOpenPaywall}
         onAddMoodboardItem={onAddMoodboardItem}
       />
 

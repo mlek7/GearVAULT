@@ -14,7 +14,13 @@ import {
   ChevronUp,
   X,
 } from 'lucide-react';
-import { Shoot, PackingItem, AppSettings } from '../../types';
+import {
+  Shoot,
+  PackingItem,
+  AppSettings,
+  PaywallTriggerReason,
+  SubscriptionTier,
+} from '../../types';
 import { ShootModal } from './ShootModal';
 import {
   formatShootTime,
@@ -24,11 +30,14 @@ import {
   getPastShoots,
   isSameDay,
 } from '../../utils/dateUtils';
+import { canAddShoot } from '../../utils/entitlements';
 
 interface ShootSchedulerViewProps {
   shoots: Shoot[];
   packing: PackingItem[];
   settings?: AppSettings;
+  subscriptionTier?: SubscriptionTier;
+  onOpenPaywall?: (reason: PaywallTriggerReason) => void;
   onOpenShoot: (shootId: string) => void;
   onAddShoot: (shoot: Shoot) => void;
   onUpdateShoot: (shoot: Shoot) => void;
@@ -39,6 +48,8 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
   shoots,
   packing,
   settings,
+  subscriptionTier = 'free',
+  onOpenPaywall,
   onOpenShoot,
   onAddShoot,
   onUpdateShoot,
@@ -112,14 +123,24 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
     return days;
   }, [selectedDate]);
 
+  const allUpcomingShoots = useMemo(() => getUpcomingShoots(shoots), [shoots]);
+
   // Partition shoots into Upcoming (date >= now, sorted asc) and Past (date < now, sorted desc)
   const upcomingShoots = useMemo(() => {
-    const upcoming = getUpcomingShoots(shoots);
     if (selectedDate) {
-      return upcoming.filter((s) => isSameDay(new Date(s.dateTime), selectedDate));
+      return allUpcomingShoots.filter((s) => isSameDay(new Date(s.dateTime), selectedDate));
     }
-    return upcoming;
-  }, [shoots, selectedDate]);
+    return allUpcomingShoots;
+  }, [allUpcomingShoots, selectedDate]);
+
+  const handleOpenNewShoot = () => {
+    if (!canAddShoot(subscriptionTier, allUpcomingShoots.length)) {
+      onOpenPaywall?.('shoot_limit');
+      return;
+    }
+    setEditingShoot(null);
+    setIsModalOpen(true);
+  };
 
   const pastShoots = useMemo(() => {
     const past = getPastShoots(shoots);
@@ -181,10 +202,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
         {/* Primary Action Button (Single red per screen) */}
         <button
           id="btn-schedule-shoot"
-          onClick={() => {
-            setEditingShoot(null);
-            setIsModalOpen(true);
-          }}
+          onClick={handleOpenNewShoot}
           className="inline-flex items-center gap-1.5 min-h-[44px] py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -393,10 +411,7 @@ export const ShootSchedulerView: React.FC<ShootSchedulerViewProps> = ({
                 : 'Schedule a photoshoot to organize gear and check forecasts.'}
             </p>
             <button
-              onClick={() => {
-                setEditingShoot(null);
-                setIsModalOpen(true);
-              }}
+              onClick={handleOpenNewShoot}
               className="inline-flex items-center gap-1.5 min-h-[44px] py-2 px-4 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold active:scale-[0.97] transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />

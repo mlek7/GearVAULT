@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, lazy, Suspense } from 'react';
 import {
   Search,
   Plus,
@@ -13,17 +13,47 @@ import {
   Trash2,
   ShieldCheck,
   Cpu,
-  Layers,
-  Sparkles,
   ExternalLink,
+  Share2,
+  FileSpreadsheet,
+  Printer,
+  Crown,
+  Download,
 } from 'lucide-react';
-import { GearItem, GearCategory, GEAR_CATEGORIES } from '../../types';
+import {
+  GearItem,
+  GearCategory,
+  GEAR_CATEGORIES,
+  PaywallTriggerReason,
+  SubscriptionTier,
+} from '../../types';
 import { GearModal } from './GearModal';
 import { ExifToolInspectorModal } from './ExifToolInspectorModal';
 import { ExifToolExtractedData } from '../../services/exiftoolService';
+import {
+  canAddGear,
+  FREE_MAX_GEAR_ITEMS,
+  hasProFeature,
+} from '../../utils/entitlements';
+import {
+  calculateVaultValuation,
+  downloadInsuranceReportHtml,
+  downloadVaultCsv,
+  printInsuranceReport,
+} from '../../utils/vaultExport';
+
+const KitShareCardModal = lazy(() =>
+  import('./KitShareCardModal').then((m) => ({
+    default: m.KitShareCardModal,
+  }))
+);
 
 interface GearVaultViewProps {
   gear: GearItem[];
+  subscriptionTier?: SubscriptionTier;
+  photographerName?: string;
+  studioName?: string;
+  onOpenPaywall?: (reason: PaywallTriggerReason) => void;
   onAddGear: (item: GearItem) => void;
   onUpdateGear: (item: GearItem) => void;
   onDeleteGear: (gearId: string) => void;
@@ -31,6 +61,10 @@ interface GearVaultViewProps {
 
 export const GearVaultView: React.FC<GearVaultViewProps> = ({
   gear,
+  subscriptionTier = 'free',
+  photographerName,
+  studioName,
+  onOpenPaywall,
   onAddGear,
   onUpdateGear,
   onDeleteGear,
@@ -51,6 +85,39 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
   const [copiedSerial, setCopiedSerial] = useState(false);
   // Delete confirm dialog
   const [deleteConfirmItem, setDeleteConfirmItem] = useState<GearItem | null>(null);
+  // Share Kit Card & Insurance Export modals
+  const [isKitShareOpen, setIsKitShareOpen] = useState(false);
+  const [isInsuranceSheetOpen, setIsInsuranceSheetOpen] = useState(false);
+
+  const canExportInsurance = hasProFeature(subscriptionTier, 'insurance_export');
+  const canVerifyExif = hasProFeature(subscriptionTier, 'exif_verify');
+  const valuation = useMemo(() => calculateVaultValuation(gear), [gear]);
+
+  const handleOpenAddGear = () => {
+    if (!canAddGear(subscriptionTier, gear.length)) {
+      onOpenPaywall?.('gear_limit');
+      return;
+    }
+    setEditingItem(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenInsuranceExport = () => {
+    if (!canExportInsurance) {
+      onOpenPaywall?.('insurance_export');
+      return;
+    }
+    setIsInsuranceSheetOpen(true);
+  };
+
+  const handleOpenExifScanner = () => {
+    if (!canVerifyExif) {
+      onOpenPaywall?.('exif_verify');
+      return;
+    }
+    setInspectedExifData(null);
+    setIsExifScannerOpen(true);
+  };
 
   const toggleCategoryCollapse = (cat: string) => {
     setCollapsedCategories((prev) => ({
@@ -67,6 +134,10 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
   };
 
   const handleInspectItemExif = (item: GearItem) => {
+    if (!canVerifyExif) {
+      onOpenPaywall?.('exif_verify');
+      return;
+    }
     if (!item.exifMetadata) return;
     const meta = item.exifMetadata;
     const extracted: ExifToolExtractedData = {
@@ -145,10 +216,11 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
   return (
     <div id="gear-vault-view" className="pb-28 pt-3 px-4 max-w-lg mx-auto">
       {/* Header with High-Contrast Titles */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-3">
         <div>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Equipment Inventory • {gear.length} items
+            Equipment Inventory • {gear.length}
+            {subscriptionTier === 'free' ? `/${FREE_MAX_GEAR_ITEMS}` : ''} items
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5 font-display">
             The Gear Vault
@@ -159,16 +231,58 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
           {/* Primary Action Button */}
           <button
             id="btn-add-gear"
-            onClick={() => {
-              setEditingItem(null);
-              setIsModalOpen(true);
-            }}
+            onClick={handleOpenAddGear}
             className="inline-flex items-center gap-1.5 min-h-[44px] py-2.5 px-5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Add Gear</span>
           </button>
         </div>
+      </div>
+
+      {/* Vault Utility Strip: Share Kit (Free), Insurance Export (Pro), EXIF Verify (Pro) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-3 scrollbar-none">
+        <button
+          id="btn-share-kit-card"
+          type="button"
+          onClick={() => setIsKitShareOpen(true)}
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
+        >
+          <Share2 className="w-3.5 h-3.5 text-[#FF2D20]" />
+          <span>Share Kit</span>
+        </button>
+
+        <button
+          id="btn-insurance-export"
+          type="button"
+          onClick={handleOpenInsuranceExport}
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]" />
+          <span>Export for Insurance</span>
+          {!canExportInsurance && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2D20]/10 text-[#FF2D20] text-[9px] font-mono uppercase">
+              <Crown className="w-2.5 h-2.5" />
+              PRO
+            </span>
+          )}
+        </button>
+
+        <button
+          id="btn-exif-verify"
+          type="button"
+          onClick={handleOpenExifScanner}
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-black dark:text-white hover:border-[#FF2D20] active:scale-[0.97] transition-all cursor-pointer"
+        >
+          <Cpu className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]" />
+          <span>EXIF Verify</span>
+          {!canVerifyExif && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2D20]/10 text-[#FF2D20] text-[9px] font-mono uppercase">
+              <Crown className="w-2.5 h-2.5" />
+              PRO
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Search Input */}
@@ -243,9 +357,9 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
             onClick={() => {
               setSearchQuery('');
               setSelectedCategory('All');
-              setIsModalOpen(true);
+              handleOpenAddGear();
             }}
-            className="inline-flex items-center gap-2 min-h-[44px] py-2.5 px-6 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all"
+            className="inline-flex items-center gap-2 min-h-[44px] py-2.5 px-6 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-medium text-xs active:scale-[0.97] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Add Equipment</span>
@@ -470,6 +584,26 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
                   )}
                 </div>
               </div>
+
+              {/* Purchase Value */}
+              {typeof detailItem.purchaseValue === 'number' && detailItem.purchaseValue > 0 && (
+                <div className="p-3.5 flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">Insured / Purchase Value</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    ${detailItem.purchaseValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              )}
+
+              {/* Purchase Date */}
+              {detailItem.purchaseDate && (
+                <div className="p-3.5 flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">Purchase Date</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    {detailItem.purchaseDate}
+                  </span>
+                </div>
+              )}
 
               {/* Shutter count */}
               {detailItem.exifMetadata?.shutterCount !== undefined && (
@@ -729,6 +863,127 @@ export const GearVaultView: React.FC<GearVaultViewProps> = ({
         }}
         initialData={inspectedExifData}
       />
+
+      {/* Insurance Export Bottom Sheet */}
+      {isInsuranceSheetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="insurance-export-title"
+          onClick={() => setIsInsuranceSheetOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[28px] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#FF2D20]">
+                  Insurance-Ready Vault Export
+                </span>
+                <h3
+                  id="insurance-export-title"
+                  className="text-lg font-bold text-black dark:text-white mt-0.5"
+                >
+                  Equipment Schedule
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close export dialog"
+                onClick={() => setIsInsuranceSheetOpen(false)}
+                className="w-9 h-9 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-3 rounded-2xl bg-[#F2F2F2] dark:bg-[#1E1E1E] border border-black/[0.06] dark:border-white/[0.06]">
+                <span className="text-[10px] font-mono uppercase text-[#6E6E73] dark:text-[#8E8E93] block">
+                  Items
+                </span>
+                <span className="text-base font-bold font-mono text-black dark:text-white">
+                  {valuation.totalItems}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#F2F2F2] dark:bg-[#1E1E1E] border border-black/[0.06] dark:border-white/[0.06]">
+                <span className="text-[10px] font-mono uppercase text-[#6E6E73] dark:text-[#8E8E93] block">
+                  Verified
+                </span>
+                <span className="text-base font-bold font-mono text-black dark:text-white">
+                  {valuation.verifiedItems}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#F2F2F2] dark:bg-[#1E1E1E] border border-black/[0.06] dark:border-white/[0.06]">
+                <span className="text-[10px] font-mono uppercase text-[#6E6E73] dark:text-[#8E8E93] block">
+                  Insured
+                </span>
+                <span className="text-sm font-bold font-mono text-black dark:text-white truncate block">
+                  ${valuation.totalValue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  downloadVaultCsv(gear);
+                  setIsInsuranceSheetOpen(false);
+                }}
+                className="w-full min-h-[48px] px-4 py-3 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white font-semibold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Download CSV Schedule</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  printInsuranceReport(gear, { photographerName, studioName });
+                  setIsInsuranceSheetOpen(false);
+                }}
+                className="w-full min-h-[48px] px-4 py-3 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-black dark:text-white font-semibold text-xs flex items-center justify-center gap-2 hover:bg-black/10 dark:hover:bg-white/10 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print / Save PDF Report</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  downloadInsuranceReportHtml(gear, { photographerName, studioName });
+                  setIsInsuranceSheetOpen(false);
+                }}
+                className="w-full min-h-[40px] px-4 py-2 rounded-full text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Save Standalone HTML Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lazy-Loaded Kit Share Card Modal */}
+      {isKitShareOpen && (
+        <Suspense fallback={null}>
+          <KitShareCardModal
+            isOpen={isKitShareOpen}
+            onClose={() => setIsKitShareOpen(false)}
+            gear={gear}
+            studioName={studioName}
+            photographerName={photographerName}
+            subscriptionTier={subscriptionTier}
+            onRequestUpgrade={(reason) => {
+              setIsKitShareOpen(false);
+              onOpenPaywall?.(reason);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

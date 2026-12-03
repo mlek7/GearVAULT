@@ -177,10 +177,75 @@ cd android
 
 ## 6. App Store Listing Metadata Reference
 
-- **App Name**: Lightbag
-- **Subtitle**: Gear Vault & Shoot Planner
+- **App Name / Title**: `Lightbag: Camera Gear & Shoots`
+- **Subtitle**: `Gear Vault, Packing & Light`
 - **Category**: Photo & Video / Productivity
 - **Privacy Policy URL**: `https://aperture-app.ai.studio/privacy`
 - **Terms of Service URL**: `https://aperture-app.ai.studio/terms`
 - **Support Email**: `melek.ben.moussa97@gmail.com`
 - **Account Deletion Link**: In-app under Settings > Account > "Delete Account & Data", or email support.
+
+---
+
+## 7. Monetization & ASO Launch Checklist
+
+### 7.1 App Store Optimization (ASO) Metadata
+
+- **Title (30 chars)**: `Lightbag: Camera Gear & Shoots`
+- **Subtitle (27 chars)**: `Gear Vault, Packing & Light`
+- **iOS Keywords (100 chars)**:
+  `camera,gear,inventory,photography,packing,list,golden,hour,exif,shutter,count,shoot,planner,moodboard`
+
+### 7.2 StoryBrand App Store Description
+
+> **Never arrive on set missing a battery, lens, or serial number again.**
+>
+> Working photographers and filmmakers carry thousands of dollars of precision gear to every job—yet most still juggle scattered spreadsheets, notes apps, and last-minute weather checks before an early call time.
+>
+> **Lightbag** is the calm, offline-first production companion built specifically for photographers, cinematographers, and creative studios. Keep every body, lens, strobe, serial number, packing checklist, golden hour forecast, and visual moodboard synchronized in one place.
+>
+> **How Lightbag works:**
+> 1. **Catalog your kit in seconds** — Search the built-in camera, lens, lighting, and audio database, log serial numbers & purchase values, or inspect RAW/JPEG files for EXIF shutter counts.
+> 2. **Prep every shoot without stress** — Schedule upcoming client jobs, build dynamic tri-state packing checklists (Needed / Packed / Missing), check local golden hour light, and pull visual references into shoot moodboards.
+> 3. **Show up ready & insured** — Export insurance-ready CSV schedules and printable valuation reports in one tap, or generate clean "What's in My Bag" cards to share with clients and social followers.
+>
+> **Free forever for starter kits:** Track up to 10 gear items, 2 active shoots, 6 moodboard references, golden hour forecasts, and shareable kit cards.
+>
+> **Upgrade to Lightbag Pro or Studio** for unlimited gear, unlimited shoots & moodboards, EXIF shutter/serial verification, insurance-ready exports, one-tap web/Pinterest moodboard extraction, and unbranded kit cards.
+
+### 7.3 RevenueCat & Store Product Configuration
+
+Configure these exact Product IDs in **App Store Connect** (In-App Purchases / Subscriptions), **Google Play Console** (Subscriptions & One-time products), and map them in **RevenueCat**:
+
+| Tier / Offering | Billing Period | Store Product ID | RevenueCat Entitlement | Default Price (USD) | Trial / Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Lightbag Pro** | Monthly | `lightbag_pro_monthly` | `pro` | `$8.99 / mo` | Auto-renewable subscription |
+| **Lightbag Pro** | Annual | `lightbag_pro_annual` | `pro` | `$69.99 / yr` | 7-day free trial (Best Value — Save 35%) |
+| **Lightbag Studio** | Monthly | `lightbag_studio_monthly` | `studio` | `$19.99 / mo` | Includes `pro` + `studio` entitlements |
+| **Lightbag Studio** | Annual | `lightbag_studio_annual` | `studio` | `$169.99 / yr` | Includes `pro` + `studio` entitlements |
+| **Founder Lifetime Pass** | One-Time | `lightbag_founder_lifetime` | `pro` | `$189 one-time` | Non-consumable lifetime Pro unlock |
+
+**Environment Variables (`.env` / CI build secrets):**
+- `VITE_REVENUECAT_IOS_KEY`: Public iOS SDK key (`appl_...`) from RevenueCat Project Settings > API Keys.
+- `VITE_REVENUECAT_ANDROID_KEY`: Public Android SDK key (`goog_...`) from RevenueCat Project Settings > API Keys.
+
+**Store Compliance Pre-Flight Checks:**
+- [ ] In-App Purchase capability enabled in Xcode (`Signing & Capabilities` > `+ In-App Purchase`).
+- [ ] RevenueCat Entitlements `pro` and `studio` attached to all corresponding products in the default Offering.
+- [ ] Sandbox tester account tested for: 7-day trial start, cancellation, **Restore Purchases**, and **Manage Subscription** link.
+- [ ] Privacy Policy (`/privacy`) and Terms of Use (`/terms`) links verified live in App Store Connect and inside the in-app paywall.
+
+### 7.4 Enroll in 15% Small Business Programs (Before Launch)
+
+Reduce platform commission from **30% to 15%** on your first $1M USD in annual net revenue:
+
+1. **Apple App Store Small Business Program**:
+   - Visit [developer.apple.com/app-store/small-business-program](https://developer.apple.com/app-store/small-business-program/).
+   - Sign in as the **Account Holder** for your Apple Developer Program team.
+   - Verify your Paid Applications Agreement, tax forms, and banking details are active in App Store Connect.
+   - Submit the enrollment form (typically approved within 1–2 weeks; applies automatically to all App Store subscription proceeds once active).
+2. **Google Play 15% Service Fee Tier**:
+   - Open [Google Play Console](https://play.google.com/console) > **Setup** > **Payments profile** / **Account groups**.
+   - Create an **Account Group** (even if you only operate a single developer account) and accept the **15% service fee tier** terms.
+   - Confirm enrollment status shows **Active** before enabling production subscription SKUs.
+

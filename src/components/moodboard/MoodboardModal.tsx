@@ -1,12 +1,30 @@
-import React, { useState } from 'react';
-import { X, Upload, Link as LinkIcon, Image as ImageIcon, Palette, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
-import { MoodboardItem } from '../../types';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Upload,
+  Link as LinkIcon,
+  Image as ImageIcon,
+  Palette,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Crown,
+} from 'lucide-react';
+import {
+  MoodboardItem,
+  PaywallTriggerReason,
+  SubscriptionTier,
+} from '../../types';
 import { apiUrl } from '../../services/api';
+import { compressImageDataUrl } from '../../utils/imageUtils';
+import { hasProFeature } from '../../utils/entitlements';
 
 interface MoodboardModalProps {
   isOpen: boolean;
   onClose: () => void;
   shootId: string;
+  subscriptionTier?: SubscriptionTier;
+  onOpenPaywall?: (reason: PaywallTriggerReason) => void;
   onAddMoodboardItem: (item: MoodboardItem) => void;
 }
 
@@ -14,6 +32,8 @@ export const MoodboardModal: React.FC<MoodboardModalProps> = ({
   isOpen,
   onClose,
   shootId,
+  subscriptionTier = 'free',
+  onOpenPaywall,
   onAddMoodboardItem,
 }) => {
   const [activeSourceTab, setActiveSourceTab] = useState<'link' | 'upload' | 'url'>('link');
@@ -29,23 +49,48 @@ export const MoodboardModal: React.FC<MoodboardModalProps> = ({
   const [extractError, setExtractError] = useState<string | null>(null);
   const [extractedSuccess, setExtractedSuccess] = useState<string | null>(null);
 
+  const canUseWebExtract = hasProFeature(subscriptionTier, 'web_extract');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageUrl(reader.result);
-        setExtractError(null);
-        setExtractedSuccess('Photo loaded from device');
-      }
-    };
-    reader.readAsDataURL(file);
+    setExtractError(null);
+    try {
+      const compressed = await compressImageDataUrl(file, {
+        maxWidth: 1200,
+        quality: 0.78,
+      });
+      setImageUrl(compressed);
+      setExtractedSuccess('Photo compressed & ready for offline sync');
+    } catch {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setImageUrl(reader.result);
+          setExtractedSuccess('Photo loaded from device');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleExtractFromLink = async () => {
+    if (!canUseWebExtract) {
+      onOpenPaywall?.('web_extract');
+      return;
+    }
+
     const trimmed = linkInput.trim();
     if (!trimmed) {
       setExtractError('Please enter a valid Pinterest pin or webpage URL.');
@@ -68,7 +113,19 @@ export const MoodboardModal: React.FC<MoodboardModalProps> = ({
         throw new Error(data.error || 'Failed to extract image from this link.');
       }
 
-      setImageUrl(data.imageUrl);
+      let finalImageUrl: string = data.imageUrl;
+      if (typeof finalImageUrl === 'string' && finalImageUrl.startsWith('data:image/')) {
+        try {
+          finalImageUrl = await compressImageDataUrl(finalImageUrl, {
+            maxWidth: 1200,
+            quality: 0.78,
+          });
+        } catch {
+          // Keep server-returned image if canvas compression is unavailable
+        }
+      }
+
+      setImageUrl(finalImageUrl);
       setExternalLink(data.sourceUrl || trimmed);
       if (data.title && !caption.trim()) {
         setCaption(data.title);
@@ -204,14 +261,19 @@ export const MoodboardModal: React.FC<MoodboardModalProps> = ({
                 </div>
                 <button
                   type="button"
-                  disabled={isExtracting || !linkInput.trim()}
+                  disabled={isExtracting || (canUseWebExtract && !linkInput.trim())}
                   onClick={handleExtractFromLink}
-                  className="px-5 py-2.5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white text-xs font-medium disabled:opacity-40 transition-all flex items-center gap-1.5 shrink-0"
+                  className="px-5 py-2.5 rounded-full bg-[#FF2D20] hover:bg-[#E02619] text-white text-xs font-medium disabled:opacity-40 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   {isExtracting ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>Resolving...</span>
+                    </>
+                  ) : !canUseWebExtract ? (
+                    <>
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>Extract (PRO)</span>
                     </>
                   ) : (
                     <span>Extract</span>

@@ -108,6 +108,26 @@ export function handleFirestoreError(
 
 const FIRESTORE_BATCH_LIMIT = 450;
 
+/**
+ * Recursively strips keys with `undefined` values so Firestore setDoc/batch.set
+ * never rejects optional properties.
+ */
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const cleaned: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        cleaned[k] = stripUndefined(v);
+      }
+    }
+    return cleaned as T;
+  }
+  return value;
+}
+
 async function deleteRefsInChunks(refs: DocumentReference[]): Promise<void> {
   for (let i = 0; i < refs.length; i += FIRESTORE_BATCH_LIMIT) {
     const chunk = refs.slice(i, i + FIRESTORE_BATCH_LIMIT);
@@ -399,15 +419,15 @@ export const FirebaseAuthService = {
   // Update profile
   async updateUserProfile(uid: string, updates: Partial<UserProfile>): Promise<UserProfile> {
     const userDocPath = `users/${uid}`;
+    const payload = stripUndefined({
+      ...updates,
+      ...(Object.prototype.hasOwnProperty.call(updates, 'avatarUrl') && updates.avatarUrl === undefined
+        ? { avatarUrl: '' }
+        : {}),
+      updatedAt: new Date().toISOString(),
+    });
     try {
-      await setDoc(
-        doc(db, 'users', uid),
-        {
-          ...updates,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+      await setDoc(doc(db, 'users', uid), payload, { merge: true });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, userDocPath);
     }
@@ -566,7 +586,7 @@ export const FirestoreVaultService = {
   async saveGear(uid: string, item: GearItem): Promise<void> {
     const path = `users/${uid}/gear/${item.id}`;
     try {
-      await setDoc(doc(db, 'users', uid, 'gear', item.id), item);
+      await setDoc(doc(db, 'users', uid, 'gear', item.id), stripUndefined(item));
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
@@ -595,7 +615,7 @@ export const FirestoreVaultService = {
   async saveShoot(uid: string, shoot: Shoot): Promise<void> {
     const path = `users/${uid}/shoots/${shoot.id}`;
     try {
-      await setDoc(doc(db, 'users', uid, 'shoots', shoot.id), shoot);
+      await setDoc(doc(db, 'users', uid, 'shoots', shoot.id), stripUndefined(shoot));
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
@@ -634,7 +654,7 @@ export const FirestoreVaultService = {
   async savePackingItem(uid: string, item: PackingItem): Promise<void> {
     const path = `users/${uid}/packing/${item.id}`;
     try {
-      await setDoc(doc(db, 'users', uid, 'packing', item.id), item);
+      await setDoc(doc(db, 'users', uid, 'packing', item.id), stripUndefined(item));
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
@@ -648,7 +668,7 @@ export const FirestoreVaultService = {
         const chunk = items.slice(i, i + FIRESTORE_BATCH_LIMIT);
         const batch = writeBatch(db);
         for (const item of chunk) {
-          batch.set(doc(db, 'users', uid, 'packing', item.id), item);
+          batch.set(doc(db, 'users', uid, 'packing', item.id), stripUndefined(item));
         }
         await batch.commit();
       }
@@ -671,7 +691,7 @@ export const FirestoreVaultService = {
   async saveMoodboardItem(uid: string, item: MoodboardItem): Promise<void> {
     const path = `users/${uid}/moodboards/${item.id}`;
     try {
-      await setDoc(doc(db, 'users', uid, 'moodboards', item.id), item);
+      await setDoc(doc(db, 'users', uid, 'moodboards', item.id), stripUndefined(item));
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
@@ -693,10 +713,10 @@ export const FirestoreVaultService = {
     try {
       await setDoc(
         doc(db, 'users', uid),
-        {
+        stripUndefined({
           settings,
           updatedAt: new Date().toISOString(),
-        },
+        }),
         { merge: true }
       );
     } catch (err) {

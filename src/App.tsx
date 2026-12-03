@@ -20,11 +20,13 @@ import {
 } from './utils/demoCleanup';
 import { AuthService } from './services/authService';
 import { FirebaseAuthService, FirestoreVaultService } from './services/firebase';
-import { evaluateShootAlerts } from './utils/dateUtils';
+import { evaluateShootAlerts, getUpcomingShoots } from './utils/dateUtils';
 import { Navigation } from './components/Navigation';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { LoginView } from './components/auth/LoginView';
 import { NativeApp } from './services/nativeApp';
+import { useSubscription } from './hooks/useSubscription';
+import { canAddGear, canAddShoot } from './utils/entitlements';
 
 const ShootSchedulerView = lazy(() =>
   import('./components/shoots/ShootSchedulerView').then((m) => ({
@@ -76,6 +78,16 @@ const StandaloneLegalPage = lazy(() =>
     default: m.StandaloneLegalPage,
   }))
 );
+const PaywallModal = lazy(() =>
+  import('./components/billing/PaywallModal').then((m) => ({
+    default: m.PaywallModal,
+  }))
+);
+const LegalModal = lazy(() =>
+  import('./components/legal/LegalModal').then((m) => ({
+    default: m.LegalModal,
+  }))
+);
 
 const ViewLoadingFallback = () => (
   <div className="flex items-center justify-center min-h-[40vh] text-xs font-mono text-[#6E6E73] dark:text-[#8E8E93]">
@@ -97,6 +109,7 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null>(() =>
     AuthService.getCurrentUser()
   );
+  const [isFirebaseAuthReady, setIsFirebaseAuthReady] = useState(false);
 
   // State initialization from persistent storage
   const [currentTab, setCurrentTab] = useState<NavigationTab>('dashboard');
@@ -118,6 +131,26 @@ export default function App() {
   // Global modals for dashboard shortcuts
   const [isGlobalShootModalOpen, setIsGlobalShootModalOpen] = useState(false);
   const [isGlobalGearModalOpen, setIsGlobalGearModalOpen] = useState(false);
+  const [paywallLegalType, setPaywallLegalType] = useState<'privacy' | 'terms' | null>(null);
+
+  // Subscription & Entitlements state (RevenueCat on native, graceful fallback on web)
+  const {
+    subscription,
+    offerings,
+    isActionLoading: isSubscriptionActionLoading,
+    error: subscriptionError,
+    purchase: handlePurchasePackage,
+    restore: handleRestorePurchases,
+    openManageSubscriptions,
+    setDevPreviewTier,
+    isDevPreviewAvailable,
+    paywallOpen,
+    paywallTrigger,
+    openPaywall,
+    closePaywall,
+  } = useSubscription(user?.id);
+
+  const upcomingShootsCount = useMemo(() => getUpcomingShoots(shoots).length, [shoots]);
 
   // Initialize native platform capabilities on mount
   useEffect(() => {
@@ -127,6 +160,14 @@ export default function App() {
   // Android hardware back button handler
   useEffect(() => {
     return NativeApp.onBackButton(() => {
+      if (paywallLegalType) {
+        setPaywallLegalType(null);
+        return true;
+      }
+      if (paywallOpen) {
+        closePaywall();
+        return true;
+      }
       if (activeShootId) {
         setActiveShootId(null);
         return true;
@@ -149,20 +190,30 @@ export default function App() {
       }
       return false;
     });
-  }, [activeShootId, isAlertsSheetOpen, isGlobalGearModalOpen, isGlobalShootModalOpen, currentTab]);
+  }, [
+    paywallLegalType,
+    paywallOpen,
+    closePaywall,
+    activeShootId,
+    isAlertsSheetOpen,
+    isGlobalGearModalOpen,
+    isGlobalShootModalOpen,
+    currentTab,
+  ]);
 
   // 1. Firebase Auth listener for automatic session persistence
   useEffect(() => {
     const unsubscribe = FirebaseAuthService.onAuthChange((authUser) => {
       setUser(authUser);
       AuthService.setCurrentUser(authUser);
+      setIsFirebaseAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
 
   // 2. Cloud Firestore Real-Time Synchronization under users/{uid}
   useEffect(() => {
-    if (!user?.id) return;
+    if (!isFirebaseAuthReady || !user?.id) return;
 
     const unsubscribe = FirestoreVaultService.subscribeToVault(user.id, {
       onGear: (remoteGear) => {
@@ -188,7 +239,7 @@ export default function App() {
     });
 
     return () => unsubscribe();
-  }, [user?.id]);
+  }, [isFirebaseAuthReady, user?.id]);
 
   // Apply theme (Light / Dark / System)
   useEffect(() => {
@@ -480,6 +531,8 @@ export default function App() {
               packingList={packing}
               moodboards={moodboards}
               settings={settings}
+              subscriptionTier={subscription.tier}
+              onOpenPaywall={openPaywall}
               onBack={() => setActiveShootId(null)}
               onUpdateShoot={handleUpdateShoot}
               onDeleteShoot={handleDeleteShoot}
@@ -502,8 +555,20 @@ export default function App() {
                   user={user}
                   onOpenShoot={(id) => setActiveShootId(id)}
                   onNavigateToTab={(tab) => setCurrentTab(tab)}
-                  onOpenScheduleModal={() => setIsGlobalShootModalOpen(true)}
-                  onOpenAddGearModal={() => setIsGlobalGearModalOpen(true)}
+                  onOpenScheduleModal={() => {
+                    if (!canAddShoot(subscription.tier, upcomingShootsCount)) {
+                      openPaywall('shoot_limit');
+                      return;
+                    }
+                    setIsGlobalShootModalOpen(true);
+                  }}
+                  onOpenAddGearModal={() => {
+                    if (!canAddGear(subscription.tier, gear.length)) {
+                      openPaywall('gear_limit');
+                      return;
+                    }
+                    setIsGlobalGearModalOpen(true);
+                  }}
                   onDismissAlert={handleDismissAlert}
                   onOpenAlertsSheet={() => setIsAlertsSheetOpen(true)}
                   onNavigateToSettings={() => setCurrentTab('settings')}
@@ -516,6 +581,8 @@ export default function App() {
                   shoots={shoots}
                   packing={packing}
                   settings={settings}
+                  subscriptionTier={subscription.tier}
+                  onOpenPaywall={openPaywall}
                   onOpenShoot={(id) => setActiveShootId(id)}
                   onAddShoot={handleAddShoot}
                   onUpdateShoot={handleUpdateShoot}
@@ -534,6 +601,10 @@ export default function App() {
               {currentTab === 'gear_vault' && (
                 <GearVaultView
                   gear={gear}
+                  subscriptionTier={subscription.tier}
+                  photographerName={settings.photographerName || user.name}
+                  studioName={settings.studioName || user.studioName}
+                  onOpenPaywall={openPaywall}
                   onAddGear={handleAddGear}
                   onUpdateGear={handleUpdateGear}
                   onDeleteGear={handleDeleteGear}
@@ -544,6 +615,8 @@ export default function App() {
                 <MoodboardsView
                   shoots={shoots}
                   moodboards={moodboards}
+                  subscriptionTier={subscription.tier}
+                  onOpenPaywall={openPaywall}
                   onAddMoodboardItem={handleAddMoodboardItem}
                   onDeleteMoodboardItem={handleDeleteMoodboardItem}
                   onOpenShoot={(id) => setActiveShootId(id)}
@@ -554,6 +627,13 @@ export default function App() {
                 <SettingsView
                   settings={settings}
                   user={user}
+                  subscription={subscription}
+                  isSubscriptionActionLoading={isSubscriptionActionLoading}
+                  isDevPreviewAvailable={isDevPreviewAvailable}
+                  onOpenPaywall={openPaywall}
+                  onRestorePurchases={handleRestorePurchases}
+                  onOpenManageSubscriptions={openManageSubscriptions}
+                  onSetDevPreviewTier={setDevPreviewTier}
                   onLogout={handleLogout}
                   onDeleteAccount={handleDeleteAccount}
                   onUpdateSettings={handleUpdateSettings}
@@ -615,6 +695,35 @@ export default function App() {
             isOpen={isGlobalGearModalOpen}
             onClose={() => setIsGlobalGearModalOpen(false)}
             onSave={handleAddGear}
+          />
+        </Suspense>
+      )}
+
+      {/* Lazy-Loaded Subscription Paywall */}
+      {paywallOpen && (
+        <Suspense fallback={null}>
+          <PaywallModal
+            isOpen={paywallOpen}
+            onClose={closePaywall}
+            triggerReason={paywallTrigger}
+            subscription={subscription}
+            offerings={offerings}
+            isActionLoading={isSubscriptionActionLoading}
+            error={subscriptionError}
+            onPurchase={handlePurchasePackage}
+            onRestore={handleRestorePurchases}
+            onOpenLegal={(type) => setPaywallLegalType(type)}
+          />
+        </Suspense>
+      )}
+
+      {/* Legal Modal opened from Paywall */}
+      {paywallLegalType && (
+        <Suspense fallback={null}>
+          <LegalModal
+            type={paywallLegalType}
+            isOpen={paywallLegalType !== null}
+            onClose={() => setPaywallLegalType(null)}
           />
         </Suspense>
       )}
