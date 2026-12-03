@@ -1,6 +1,9 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { LayoutDashboard, Calendar, Camera, Sun, Palette } from 'lucide-react';
 import { NavigationTab } from '../types';
+import { APPLE_SPRING_DEFAULT } from '../utils/fluidPhysics';
+import { NativeApp } from '../services/nativeApp';
 
 interface NavigationProps {
   currentTab: NavigationTab;
@@ -13,6 +16,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   onTabChange,
   alertCount = 0,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+
   const navItems: {
     id: NavigationTab;
     label: string;
@@ -21,7 +26,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   }[] = [
     {
       id: 'dashboard',
-      label: 'Home',
+      label: 'Today',
       icon: LayoutDashboard,
       badge: alertCount > 0 ? alertCount : undefined,
     },
@@ -54,7 +59,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       role="navigation"
       aria-label="Main Navigation"
     >
-      <div className="max-w-xs sm:max-w-sm mx-auto bg-[#FFFFFF]/90 dark:bg-[#121212]/90 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.08] rounded-full px-2.5 py-1.5 shadow-2xl pointer-events-auto flex items-center justify-around">
+      <div className="apple-glass-chrome max-w-xs sm:max-w-sm mx-auto bg-white/75 dark:bg-[#161618]/75 backdrop-blur-2xl backdrop-saturate-180 border border-white/60 dark:border-white/[0.14] rounded-full px-2.5 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.55)] pointer-events-auto flex items-center justify-around">
         {navItems.map((item) => {
           const isActive = currentTab === item.id;
           const Icon = item.icon;
@@ -63,6 +68,9 @@ export const Navigation: React.FC<NavigationProps> = ({
               key={item.id}
               type="button"
               id={`nav-tab-${item.id}`}
+              onPointerDown={() => {
+                NativeApp.triggerHaptic('selection');
+              }}
               onClick={() => onTabChange(item.id)}
               aria-current={isActive ? 'page' : undefined}
               aria-label={
@@ -70,7 +78,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   ? `${item.label}, ${item.badge} active ${item.badge === 1 ? 'alert' : 'alerts'}`
                   : item.label
               }
-              className="relative flex flex-col items-center justify-center min-w-[52px] min-h-[44px] py-1 px-1.5 rounded-full transition-all duration-150 cursor-pointer active:scale-95 group"
+              className="relative flex flex-col items-center justify-center min-w-[52px] min-h-[44px] py-1 px-1.5 rounded-full cursor-pointer group"
             >
               <div className="relative flex items-center justify-center">
                 <Icon
@@ -90,7 +98,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                 )}
               </div>
               <span
-                className={`text-[10px] mt-0.5 tracking-tight font-medium transition-colors duration-150 ${
+                className={`text-[10px] mt-0.5 whitespace-nowrap shrink-0 font-medium transition-colors duration-150 ${
                   isActive
                     ? 'text-black dark:text-white font-medium'
                     : 'text-[#8E8E93]'
@@ -98,12 +106,20 @@ export const Navigation: React.FC<NavigationProps> = ({
               >
                 {item.label}
               </span>
-              {/* Pulsar active indicator: small red dot below */}
-              {isActive ? (
-                <span className="w-1 h-1 rounded-full bg-[#FF2D20] mt-0.5 block animate-in fade-in zoom-in duration-150" />
-              ) : (
-                <span className="w-1 h-1 rounded-full bg-transparent mt-0.5 block" />
-              )}
+              {/* Interruptible shared-element spring active indicator */}
+              <span className="h-1.5 mt-0.5 flex items-center justify-center">
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-dot"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.15, ease: 'easeOut' }
+                        : APPLE_SPRING_DEFAULT
+                    }
+                    className="w-1 h-1 rounded-full bg-[#FF2D20] block"
+                  />
+                )}
+              </span>
             </button>
           );
         })}

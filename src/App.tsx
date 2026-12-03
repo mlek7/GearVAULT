@@ -132,6 +132,12 @@ export default function App() {
   const [isGlobalShootModalOpen, setIsGlobalShootModalOpen] = useState(false);
   const [isGlobalGearModalOpen, setIsGlobalGearModalOpen] = useState(false);
   const [paywallLegalType, setPaywallLegalType] = useState<'privacy' | 'terms' | null>(null);
+  const [mountedSheets, setMountedSheets] = useState({
+    alerts: false,
+    shoot: false,
+    gear: false,
+    paywall: false,
+  });
 
   // Subscription & Entitlements state (RevenueCat on native, graceful fallback on web)
   const {
@@ -149,6 +155,27 @@ export default function App() {
     openPaywall,
     closePaywall,
   } = useSubscription(user?.id);
+
+  // Latch lazy-loaded sheets once opened so AnimatePresence exit animations run smoothly
+  useEffect(() => {
+    setMountedSheets((prev) => {
+      const next = {
+        alerts: prev.alerts || isAlertsSheetOpen,
+        shoot: prev.shoot || isGlobalShootModalOpen,
+        gear: prev.gear || isGlobalGearModalOpen,
+        paywall: prev.paywall || paywallOpen,
+      };
+      if (
+        next.alerts === prev.alerts &&
+        next.shoot === prev.shoot &&
+        next.gear === prev.gear &&
+        next.paywall === prev.paywall
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, [isAlertsSheetOpen, isGlobalShootModalOpen, isGlobalGearModalOpen, paywallOpen]);
 
   const upcomingShootsCount = useMemo(() => getUpcomingShoots(shoots).length, [shoots]);
 
@@ -651,7 +678,6 @@ export default function App() {
       <Navigation
         currentTab={currentTab}
         onTabChange={(tab) => {
-          NativeApp.triggerHaptic('selection');
           setActiveShootId(null);
           setCurrentTab(tab);
         }}
@@ -659,7 +685,7 @@ export default function App() {
       />
 
       {/* Alerts Bottom Sheet */}
-      {isAlertsSheetOpen && (
+      {(mountedSheets.alerts || isAlertsSheetOpen) && (
         <Suspense fallback={null}>
           <AlertsBottomSheet
             isOpen={isAlertsSheetOpen}
@@ -679,7 +705,7 @@ export default function App() {
       )}
 
       {/* Global Quick Modals */}
-      {isGlobalShootModalOpen && (
+      {(mountedSheets.shoot || isGlobalShootModalOpen) && (
         <Suspense fallback={null}>
           <ShootModal
             isOpen={isGlobalShootModalOpen}
@@ -689,7 +715,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {isGlobalGearModalOpen && (
+      {(mountedSheets.gear || isGlobalGearModalOpen) && (
         <Suspense fallback={null}>
           <GearModal
             isOpen={isGlobalGearModalOpen}
@@ -700,7 +726,7 @@ export default function App() {
       )}
 
       {/* Lazy-Loaded Subscription Paywall */}
-      {paywallOpen && (
+      {(mountedSheets.paywall || paywallOpen) && (
         <Suspense fallback={null}>
           <PaywallModal
             isOpen={paywallOpen}

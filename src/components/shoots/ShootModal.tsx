@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Calendar, Clock, MapPin, User, Tag, FileText } from 'lucide-react';
 import { Shoot, ShootType, SHOOT_TYPES } from '../../types';
+import { FluidBottomSheet } from '../ui/FluidBottomSheet';
 
 interface ShootModalProps {
   isOpen: boolean;
@@ -46,19 +47,6 @@ export const ShootModal: React.FC<ShootModalProps> = ({
     }
   }, [initialShoot, defaultDate, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !clientName.trim() || !dateTime) return;
@@ -78,39 +66,43 @@ export const ShootModal: React.FC<ShootModalProps> = ({
     onClose();
   };
 
-  return (
-    <div
-      id="shoot-modal-backdrop"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
-    >
-      <div
-        id="shoot-modal-content"
-        className="w-full max-w-lg bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[28px] max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4.5 border-b border-black/[0.08] dark:border-white/[0.08] bg-[#F2F2F2]/60 dark:bg-[#1E1E1E]/40">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#FF2D20]">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-normal text-black dark:text-white font-sans tracking-tight">
-                {initialShoot ? 'Edit Photoshoot' : 'Schedule New Shoot'}
-              </h3>
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
-                Setup client booking, date/time, and location
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={onClose}
-            className="p-2 rounded-full text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+  const header = (
+    <div className="flex items-center justify-between px-6 pt-2 pb-4 border-b border-black/[0.08] dark:border-white/[0.08] bg-[#F2F2F2]/60 dark:bg-[#1E1E1E]/40">
+      <div className="flex items-center gap-2.5">
+        <div className="p-2 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#FF2D20]">
+          <Calendar className="w-4 h-4" />
         </div>
+        <div>
+          <h3 className="text-base font-normal text-black dark:text-white font-sans tracking-tight">
+            {initialShoot ? 'Edit Photoshoot' : 'Schedule New Shoot'}
+          </h3>
+          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            Setup client booking, date/time, and location
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-label="Close modal"
+        onClick={onClose}
+        className="p-2 rounded-full text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <FluidBottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      backdropId="shoot-modal-backdrop"
+      sheetId="shoot-modal-content"
+      ariaLabel={initialShoot ? 'Edit Photoshoot' : 'Schedule New Shoot'}
+      centerOnDesktop
+      className="max-h-[92vh]"
+      header={header}
+    >
 
         {/* Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-none">
@@ -241,7 +233,6 @@ export const ShootModal: React.FC<ShootModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </FluidBottomSheet>
   );
 };

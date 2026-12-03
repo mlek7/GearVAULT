@@ -26,6 +26,7 @@ import {
   FREE_MAX_GEAR_ITEMS,
   FREE_MAX_MOODBOARD_ITEMS,
 } from '../../utils/entitlements';
+import { FluidBottomSheet } from '../ui/FluidBottomSheet';
 
 interface PaywallModalProps {
   isOpen: boolean;
@@ -154,17 +155,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     setRestoreNote(null);
   }, [isOpen, triggerReason]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isActionLoading) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isActionLoading, onClose]);
-
   const prices = useMemo(() => {
     const byId = offerings.byProductId;
     return {
@@ -180,8 +170,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         byId[REVENUECAT_PRODUCT_IDS.founderLifetime]?.product?.priceString || '$189',
     };
   }, [offerings]);
-
-  if (!isOpen) return null;
 
   const copy = TRIGGER_COPY[triggerReason] || TRIGGER_COPY.general;
 
@@ -247,38 +235,36 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     ? STUDIO_BENEFITS
     : PRO_BENEFITS;
 
-  return (
-    <div
-      id="paywall-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="paywall-modal-title"
-      onClick={() => {
-        if (!isActionLoading) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
-    >
-      <div
-        id="paywall-modal-content"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[28px] max-h-[94vh] flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-200"
+  const header = (
+    <div className="flex items-center justify-between px-6 pt-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
+      <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.08em] text-[#FF2D20]">
+        <Sparkles className="w-3.5 h-3.5" />
+        <span>{copy.eyebrow}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Close paywall"
+        disabled={isActionLoading}
+        onClick={onClose}
+        className="w-9 h-9 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
       >
-        {/* Top Bar */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-black/[0.06] dark:border-white/[0.06] shrink-0">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.08em] text-[#FF2D20]">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{copy.eyebrow}</span>
-          </div>
-          <button
-            type="button"
-            aria-label="Close paywall"
-            disabled={isActionLoading}
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-black dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <FluidBottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      backdropId="paywall-modal-backdrop"
+      sheetId="paywall-modal-content"
+      ariaLabelledBy="paywall-modal-title"
+      centerOnDesktop
+      dismissDisabled={isActionLoading}
+      className="max-h-[94vh]"
+      header={header}
+    >
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 scrollbar-none">
@@ -532,7 +518,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             </span>
           </p>
         </div>
-      </div>
-    </div>
+    </FluidBottomSheet>
   );
 };

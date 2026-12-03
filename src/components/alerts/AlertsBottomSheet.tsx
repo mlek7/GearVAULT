@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AlertNotification, Shoot, PackingItem, AppSettings } from '../../types';
 import { formatShootTime, formatShootDate } from '../../utils/dateUtils';
+import { FluidBottomSheet } from '../ui/FluidBottomSheet';
 
 interface AlertsBottomSheetProps {
   isOpen: boolean;
@@ -36,8 +37,6 @@ export const AlertsBottomSheet: React.FC<AlertsBottomSheetProps> = ({
   onOpenShoot,
   onClearAll,
 }) => {
-  if (!isOpen) return null;
-
   // Derive reminders for upcoming shoots
   const now = new Date();
   const upcomingShoots = shoots
@@ -45,44 +44,44 @@ export const AlertsBottomSheet: React.FC<AlertsBottomSheetProps> = ({
     .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())
     .slice(0, 3);
 
-  return (
-    <div
-      id="alerts-bottom-sheet-backdrop"
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center animate-in fade-in duration-200"
-    >
-      <div
-        id="alerts-bottom-sheet"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#FFFFFF] dark:bg-[#121212] rounded-t-[28px] border-t border-black/[0.08] dark:border-white/[0.08] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-200"
-      >
-        {/* Grab handle */}
-        <div className="w-10 h-1 bg-black/20 dark:bg-white/20 rounded-full mx-auto mb-4" />
-
-        {/* Top Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#FF2D20] flex items-center justify-center">
-              <Bell className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-normal text-black dark:text-white font-sans tracking-tight">
-                Alerts & Reminders
-              </h2>
-              <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
-                Day-of-shoot triggers & packing warnings
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+  const header = (
+    <div className="flex items-center justify-between px-6 pt-2 pb-4">
+      <div className="flex items-center gap-2.5">
+        <div className="w-9 h-9 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#FF2D20] flex items-center justify-center">
+          <Bell className="w-4 h-4" />
         </div>
+        <div>
+          <h2 className="text-base font-normal text-black dark:text-white font-sans tracking-tight">
+            Alerts & Reminders
+          </h2>
+          <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+            Day-of-shoot triggers & packing warnings
+          </p>
+        </div>
+      </div>
 
+      <button
+        type="button"
+        aria-label="Close alerts"
+        onClick={onClose}
+        className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-[#8E8E93] hover:text-black dark:hover:text-white cursor-pointer"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <FluidBottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      backdropId="alerts-bottom-sheet-backdrop"
+      sheetId="alerts-bottom-sheet"
+      ariaLabel="Alerts & Reminders"
+      className="max-h-[85vh]"
+      header={header}
+    >
+      <div className="flex-1 overflow-y-auto px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] scrollbar-none">
         {/* Active Notifications */}
         <div className="space-y-3 mb-6">
           <div className="flex items-center justify-between">
@@ -91,6 +90,7 @@ export const AlertsBottomSheet: React.FC<AlertsBottomSheetProps> = ({
             </span>
             {alerts.length > 0 && onClearAll && (
               <button
+                type="button"
                 onClick={onClearAll}
                 className="pulsar-bracket-btn"
               >
@@ -219,6 +219,6 @@ export const AlertsBottomSheet: React.FC<AlertsBottomSheetProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </FluidBottomSheet>
   );
 };

@@ -30,6 +30,7 @@ import {
   getCategoryIcon,
   getSearchResultMetaLine,
 } from './gearModalConstants';
+import { FluidBottomSheet } from '../ui/FluidBottomSheet';
 
 interface GearModalProps {
   isOpen: boolean;
@@ -125,7 +126,7 @@ export const GearModal: React.FC<GearModalProps> = ({
 
   // 250ms debounced database search
   useEffect(() => {
-    if (isEditing) return;
+    if (!isOpen || isEditing) return;
 
     const q = searchQuery.trim();
     if (!q) {
@@ -161,20 +162,7 @@ export const GearModal: React.FC<GearModalProps> = ({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, searchCategory, isEditing]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [searchQuery, searchCategory, isEditing, isOpen]);
 
   // Handle selecting a search result in Add mode
   const handleSelectGearItem = async (item: GearDbSearchResult) => {
@@ -381,41 +369,45 @@ export const GearModal: React.FC<GearModalProps> = ({
     }
   };
 
-  return (
-    <div
-      id="gear-modal-backdrop"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
-    >
-      <div
-        id="gear-modal-content"
-        className="w-full max-w-lg bg-[#FFFFFF] dark:bg-[#121212] border border-black/[0.08] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[28px] max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4.5 border-b border-black/[0.08] dark:border-white/[0.08] bg-[#F2F2F2]/60 dark:bg-[#1E1E1E]/40 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#FF2D20]">
-              <Camera className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-normal text-black dark:text-white font-sans tracking-tight">
-                {isEditing ? 'Edit Equipment' : 'Add Gear'}
-              </h2>
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
-                {isEditing
-                  ? 'Update serial number, notes & equipment details'
-                  : 'Search cameras, lenses, lights, audio and more'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={onClose}
-            className="p-2 rounded-full text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+  const header = (
+    <div className="flex items-center justify-between px-6 pt-2 pb-4 border-b border-black/[0.08] dark:border-white/[0.08] bg-[#F2F2F2]/60 dark:bg-[#1E1E1E]/40">
+      <div className="flex items-center gap-2.5">
+        <div className="p-2 rounded-full bg-[#EBEBEB] dark:bg-[#1E1E1E] text-[#FF2D20]">
+          <Camera className="w-4 h-4" />
         </div>
+        <div>
+          <h2 className="text-base font-normal text-black dark:text-white font-sans tracking-tight">
+            {isEditing ? 'Edit Equipment' : 'Add Gear'}
+          </h2>
+          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            {isEditing
+              ? 'Update serial number, notes & equipment details'
+              : 'Search cameras, lenses, lights, audio and more'}
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-label="Close modal"
+        onClick={onClose}
+        className="p-2 rounded-full text-[#8E8E93] hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <FluidBottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      backdropId="gear-modal-backdrop"
+      sheetId="gear-modal-content"
+      ariaLabel={isEditing ? 'Edit Equipment' : 'Add Gear'}
+      centerOnDesktop
+      className="max-h-[92vh]"
+      header={header}
+    >
 
         {/* ======================================================== */}
         {/* MODE 1: ADD GEAR (UNIFIED DATABASE SEARCH ONLY)          */}
@@ -1143,7 +1135,6 @@ export const GearModal: React.FC<GearModalProps> = ({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </FluidBottomSheet>
   );
 };
