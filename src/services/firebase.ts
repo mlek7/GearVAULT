@@ -28,7 +28,9 @@ import {
   deleteDoc,
   writeBatch,
   onSnapshot,
-  getDocFromServer,
+  query,
+  where,
+  DocumentReference,
   Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -104,17 +106,18 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-// Test Connection on Initial Boot (Skill Requirement)
-export async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+const FIRESTORE_BATCH_LIMIT = 450;
+
+async function deleteRefsInChunks(refs: DocumentReference[]): Promise<void> {
+  for (let i = 0; i < refs.length; i += FIRESTORE_BATCH_LIMIT) {
+    const chunk = refs.slice(i, i + FIRESTORE_BATCH_LIMIT);
+    const batch = writeBatch(db);
+    for (const ref of chunk) {
+      batch.delete(ref);
     }
+    await batch.commit();
   }
 }
-testConnection();
 
 // Map Firebase User to Lightbag UserProfile
 export function mapFirebaseUser(
@@ -433,15 +436,13 @@ export const FirebaseAuthService = {
 
   // Delete Account & All Data (Apple guideline 5.1.1(v) & Google Play)
   async deleteAccountAndData(uid: string): Promise<void> {
-    // 1. Delete all subcollections
+    // 1. Delete all subcollections in chunked batches
     const subcollections = ['gear', 'shoots', 'packing', 'moodboards'];
     for (const sub of subcollections) {
       const subPath = `users/${uid}/${sub}`;
       try {
         const snap = await getDocs(collection(db, 'users', uid, sub));
-        const batch = writeBatch(db);
-        snap.forEach((d) => batch.delete(d.ref));
-        await batch.commit();
+        await deleteRefsInChunks(snap.docs.map((d) => d.ref));
       } catch (err) {
         handleFirestoreError(err, OperationType.DELETE, subPath);
       }
@@ -571,11 +572,20 @@ export const FirestoreVaultService = {
     }
   },
 
-  // Delete Gear Item
+  // Delete Gear Item and any packing items referencing it
   async deleteGear(uid: string, itemId: string): Promise<void> {
     const path = `users/${uid}/gear/${itemId}`;
     try {
-      await deleteDoc(doc(db, 'users', uid, 'gear', itemId));
+      const packingQuery = query(
+        collection(db, 'users', uid, 'packing'),
+        where('gearId', '==', itemId)
+      );
+      const packingSnap = await getDocs(packingQuery);
+      const refs: DocumentReference[] = [
+        doc(db, 'users', uid, 'gear', itemId),
+        ...packingSnap.docs.map((d) => d.ref),
+      ];
+      await deleteRefsInChunks(refs);
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, path);
     }
@@ -591,11 +601,30 @@ export const FirestoreVaultService = {
     }
   },
 
-  // Delete Shoot
+  // Delete Shoot and any packing/moodboard items belonging to it
   async deleteShoot(uid: string, shootId: string): Promise<void> {
     const path = `users/${uid}/shoots/${shootId}`;
     try {
-      await deleteDoc(doc(db, 'users', uid, 'shoots', shootId));
+      const [packingSnap, moodboardsSnap] = await Promise.all([
+        getDocs(
+          query(
+            collection(db, 'users', uid, 'packing'),
+            where('shootId', '==', shootId)
+          )
+        ),
+        getDocs(
+          query(
+            collection(db, 'users', uid, 'moodboards'),
+            where('shootId', '==', shootId)
+          )
+        ),
+      ]);
+      const refs: DocumentReference[] = [
+        doc(db, 'users', uid, 'shoots', shootId),
+        ...packingSnap.docs.map((d) => d.ref),
+        ...moodboardsSnap.docs.map((d) => d.ref),
+      ];
+      await deleteRefsInChunks(refs);
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, path);
     }
@@ -611,15 +640,18 @@ export const FirestoreVaultService = {
     }
   },
 
-  // Save batch packing items
+  // Save batch packing items in chunked batches
   async savePackingItems(uid: string, items: PackingItem[]): Promise<void> {
     const path = `users/${uid}/packing`;
     try {
-      const batch = writeBatch(db);
-      for (const item of items) {
-        batch.set(doc(db, 'users', uid, 'packing', item.id), item);
+      for (let i = 0; i < items.length; i += FIRESTORE_BATCH_LIMIT) {
+        const chunk = items.slice(i, i + FIRESTORE_BATCH_LIMIT);
+        const batch = writeBatch(db);
+        for (const item of chunk) {
+          batch.set(doc(db, 'users', uid, 'packing', item.id), item);
+        }
+        await batch.commit();
       }
-      await batch.commit();
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
@@ -672,16 +704,14 @@ export const FirestoreVaultService = {
     }
   },
 
-  // Clear all vault data (gear, shoots, packing, moodboards) but keep user account
+  // Clear all vault data (gear, shoots, packing, moodboards) in chunked batches
   async resetVaultData(uid: string): Promise<void> {
     const subcollections = ['gear', 'shoots', 'packing', 'moodboards'];
     for (const sub of subcollections) {
       const path = `users/${uid}/${sub}`;
       try {
         const snap = await getDocs(collection(db, 'users', uid, sub));
-        const batch = writeBatch(db);
-        snap.forEach((d) => batch.delete(d.ref));
-        await batch.commit();
+        await deleteRefsInChunks(snap.docs.map((d) => d.ref));
       } catch (err) {
         handleFirestoreError(err, OperationType.DELETE, path);
       }

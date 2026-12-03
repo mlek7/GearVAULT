@@ -19,28 +19,45 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128;
     }
 
+    function isValidDocument(maxFields) {
+      return request.resource.data.keys().size() <= maxFields;
+    }
+
+    function hasMatchingId(docId) {
+      return request.resource.data.id is string && request.resource.data.id == docId;
+    }
+
     // User root profile document
     match /users/{userId} {
-      allow read, write: if isOwner(userId) && isValidId(userId);
+      allow read, delete: if isOwner(userId) && isValidId(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidDocument(25);
 
       // Gear subcollection
       match /gear/{gearId} {
-        allow read, write: if isOwner(userId) && isValidId(userId) && isValidId(gearId);
+        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(gearId);
+        allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(gearId)
+          && isValidDocument(35) && hasMatchingId(gearId);
       }
 
       // Shoots subcollection
       match /shoots/{shootId} {
-        allow read, write: if isOwner(userId) && isValidId(userId) && isValidId(shootId);
+        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(shootId);
+        allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(shootId)
+          && isValidDocument(25) && hasMatchingId(shootId);
       }
 
       // Packing checklist subcollection
       match /packing/{packingId} {
-        allow read, write: if isOwner(userId) && isValidId(userId) && isValidId(packingId);
+        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(packingId);
+        allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(packingId)
+          && isValidDocument(20) && hasMatchingId(packingId);
       }
 
       // Moodboards subcollection
       match /moodboards/{moodboardId} {
-        allow read, write: if isOwner(userId) && isValidId(userId) && isValidId(moodboardId);
+        allow read, delete: if isOwner(userId) && isValidId(userId) && isValidId(moodboardId);
+        allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(moodboardId)
+          && isValidDocument(20) && hasMatchingId(moodboardId);
       }
     }
   }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
   GearItem,
   Shoot,
@@ -10,7 +10,7 @@ import {
   UserProfile,
   ThemeMode,
 } from './types';
-import { StorageService, playAlertChime } from './services/storage';
+import { StorageService } from './services/storage';
 import {
   sanitizeGearList,
   sanitizeShootsList,
@@ -20,21 +20,68 @@ import {
 } from './utils/demoCleanup';
 import { AuthService } from './services/authService';
 import { FirebaseAuthService, FirestoreVaultService } from './services/firebase';
-import { evaluateShootAlerts, formatShootTime } from './utils/dateUtils';
+import { evaluateShootAlerts } from './utils/dateUtils';
 import { Navigation } from './components/Navigation';
 import { DashboardView } from './components/dashboard/DashboardView';
-import { ShootSchedulerView } from './components/shoots/ShootSchedulerView';
-import { GearVaultView } from './components/gear/GearVaultView';
-import { SettingsView } from './components/settings/SettingsView';
-import { ShootHubView } from './components/shoots/ShootHubView';
-import { WeatherForecastView } from './components/weather/WeatherForecastView';
-import { MoodboardsView } from './components/moodboard/MoodboardsView';
-import { AlertsBottomSheet } from './components/alerts/AlertsBottomSheet';
-import { ShootModal } from './components/shoots/ShootModal';
-import { GearModal } from './components/gear/GearModal';
 import { LoginView } from './components/auth/LoginView';
-import { StandaloneLegalPage } from './components/legal/StandaloneLegalPage';
 import { NativeApp } from './services/nativeApp';
+
+const ShootSchedulerView = lazy(() =>
+  import('./components/shoots/ShootSchedulerView').then((m) => ({
+    default: m.ShootSchedulerView,
+  }))
+);
+const GearVaultView = lazy(() =>
+  import('./components/gear/GearVaultView').then((m) => ({
+    default: m.GearVaultView,
+  }))
+);
+const SettingsView = lazy(() =>
+  import('./components/settings/SettingsView').then((m) => ({
+    default: m.SettingsView,
+  }))
+);
+const ShootHubView = lazy(() =>
+  import('./components/shoots/ShootHubView').then((m) => ({
+    default: m.ShootHubView,
+  }))
+);
+const WeatherForecastView = lazy(() =>
+  import('./components/weather/WeatherForecastView').then((m) => ({
+    default: m.WeatherForecastView,
+  }))
+);
+const MoodboardsView = lazy(() =>
+  import('./components/moodboard/MoodboardsView').then((m) => ({
+    default: m.MoodboardsView,
+  }))
+);
+const AlertsBottomSheet = lazy(() =>
+  import('./components/alerts/AlertsBottomSheet').then((m) => ({
+    default: m.AlertsBottomSheet,
+  }))
+);
+const ShootModal = lazy(() =>
+  import('./components/shoots/ShootModal').then((m) => ({
+    default: m.ShootModal,
+  }))
+);
+const GearModal = lazy(() =>
+  import('./components/gear/GearModal').then((m) => ({
+    default: m.GearModal,
+  }))
+);
+const StandaloneLegalPage = lazy(() =>
+  import('./components/legal/StandaloneLegalPage').then((m) => ({
+    default: m.StandaloneLegalPage,
+  }))
+);
+
+const ViewLoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-[40vh] text-xs font-mono text-[#6E6E73] dark:text-[#8E8E93]">
+    Loading…
+  </div>
+);
 
 export default function App() {
   // Public standalone legal URLs for store reviewers: /privacy and /terms
@@ -121,30 +168,22 @@ export default function App() {
       onGear: (remoteGear) => {
         const cleaned = sanitizeGearList(remoteGear);
         setGear(cleaned);
-        StorageService.saveGear(cleaned);
       },
       onShoots: (remoteShoots) => {
         const cleaned = sanitizeShootsList(remoteShoots);
         setShoots(cleaned);
-        StorageService.saveShoots(cleaned);
       },
       onPacking: (remotePacking) => {
         const cleaned = sanitizePackingList(remotePacking);
         setPacking(cleaned);
-        StorageService.savePacking(cleaned);
       },
       onMoodboards: (remoteMoodboards) => {
         const cleaned = sanitizeMoodboardsList(remoteMoodboards);
         setMoodboards(cleaned);
-        StorageService.saveMoodboards(cleaned);
       },
       onSettings: (remoteSettings) => {
         const cleaned = sanitizeSettings(remoteSettings);
-        setSettings((prev) => {
-          const merged = { ...prev, ...cleaned };
-          StorageService.saveSettings(merged);
-          return merged;
-        });
+        setSettings((prev) => ({ ...prev, ...cleaned }));
       },
     });
 
@@ -344,17 +383,31 @@ export default function App() {
     }
   };
 
+  const clearLocalSessionState = useCallback(() => {
+    StorageService.clearAll();
+    setGear([]);
+    setShoots([]);
+    setPacking([]);
+    setMoodboards([]);
+    setDismissedAlertIds(new Set());
+    setSimulatedAlerts([]);
+    setActiveShootId(null);
+    setIsAlertsSheetOpen(false);
+    setIsGlobalShootModalOpen(false);
+    setIsGlobalGearModalOpen(false);
+    setCurrentTab('dashboard');
+    setUser(null);
+  }, []);
+
   const handleLogout = async () => {
     await AuthService.logout();
-    StorageService.clearAll();
-    setUser(null);
+    clearLocalSessionState();
   };
 
   // Delete Account & Data (Apple guideline 5.1.1(v) & Google Play)
   const handleDeleteAccount = async () => {
     await AuthService.deleteAccountAndData();
-    StorageService.clearAll();
-    setUser(null);
+    clearLocalSessionState();
   };
 
   const handleLoginSuccess = (loggedInUser: UserProfile) => {
@@ -380,10 +433,30 @@ export default function App() {
 
   // Public standalone legal URLs (/privacy & /terms)
   if (currentPath === '/privacy') {
-    return <StandaloneLegalPage type="privacy" onBack={() => { window.history.pushState({}, '', '/'); setCurrentPath('/'); }} />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <StandaloneLegalPage
+          type="privacy"
+          onBack={() => {
+            window.history.pushState({}, '', '/');
+            setCurrentPath('/');
+          }}
+        />
+      </Suspense>
+    );
   }
   if (currentPath === '/terms') {
-    return <StandaloneLegalPage type="terms" onBack={() => { window.history.pushState({}, '', '/'); setCurrentPath('/'); }} />;
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <StandaloneLegalPage
+          type="terms"
+          onBack={() => {
+            window.history.pushState({}, '', '/');
+            setCurrentPath('/');
+          }}
+        />
+      </Suspense>
+    );
   }
 
   // Authentication Gate: if user is not authenticated, render LoginView
@@ -398,98 +471,100 @@ export default function App() {
     <div className="min-h-screen bg-[#F2F2F2] dark:bg-[#000000] text-black dark:text-white flex flex-col selection:bg-[#FF2D20] selection:text-white transition-colors duration-200">
       {/* Main Content Area with safe area padding */}
       <main className="flex-1 w-full max-w-lg mx-auto pt-[env(safe-area-inset-top)] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-        {activeShoot ? (
-          /* Dedicated Shoot Hub (Packing List, Moodboard & Details) */
-          <ShootHubView
-            shoot={activeShoot}
-            gearList={gear}
-            packingList={packing}
-            moodboards={moodboards}
-            settings={settings}
-            onBack={() => setActiveShootId(null)}
-            onUpdateShoot={handleUpdateShoot}
-            onDeleteShoot={handleDeleteShoot}
-            onUpdatePackingItem={handleUpdatePackingItem}
-            onAddPackingItems={handleAddPackingItems}
-            onDeletePackingItem={handleDeletePackingItem}
-            onAddMoodboardItem={handleAddMoodboardItem}
-            onDeleteMoodboardItem={handleDeleteMoodboardItem}
-          />
-        ) : (
-          /* Tab Views */
-          <>
-            {currentTab === 'dashboard' && (
-              <DashboardView
-                shoots={shoots}
-                gear={gear}
-                packing={packing}
-                settings={settings}
-                alerts={activeAlerts}
-                user={user}
-                onOpenShoot={(id) => setActiveShootId(id)}
-                onNavigateToTab={(tab) => setCurrentTab(tab)}
-                onOpenScheduleModal={() => setIsGlobalShootModalOpen(true)}
-                onOpenAddGearModal={() => setIsGlobalGearModalOpen(true)}
-                onDismissAlert={handleDismissAlert}
-                onOpenAlertsSheet={() => setIsAlertsSheetOpen(true)}
-                onNavigateToSettings={() => setCurrentTab('settings')}
-                onUpdateUser={(updated) => setUser(updated)}
-              />
-            )}
+        <Suspense fallback={<ViewLoadingFallback />}>
+          {activeShoot ? (
+            /* Dedicated Shoot Hub (Packing List, Moodboard & Details) */
+            <ShootHubView
+              shoot={activeShoot}
+              gearList={gear}
+              packingList={packing}
+              moodboards={moodboards}
+              settings={settings}
+              onBack={() => setActiveShootId(null)}
+              onUpdateShoot={handleUpdateShoot}
+              onDeleteShoot={handleDeleteShoot}
+              onUpdatePackingItem={handleUpdatePackingItem}
+              onAddPackingItems={handleAddPackingItems}
+              onDeletePackingItem={handleDeletePackingItem}
+              onAddMoodboardItem={handleAddMoodboardItem}
+              onDeleteMoodboardItem={handleDeleteMoodboardItem}
+            />
+          ) : (
+            /* Tab Views */
+            <>
+              {currentTab === 'dashboard' && (
+                <DashboardView
+                  shoots={shoots}
+                  gear={gear}
+                  packing={packing}
+                  settings={settings}
+                  alerts={activeAlerts}
+                  user={user}
+                  onOpenShoot={(id) => setActiveShootId(id)}
+                  onNavigateToTab={(tab) => setCurrentTab(tab)}
+                  onOpenScheduleModal={() => setIsGlobalShootModalOpen(true)}
+                  onOpenAddGearModal={() => setIsGlobalGearModalOpen(true)}
+                  onDismissAlert={handleDismissAlert}
+                  onOpenAlertsSheet={() => setIsAlertsSheetOpen(true)}
+                  onNavigateToSettings={() => setCurrentTab('settings')}
+                  onUpdateUser={(updated) => setUser(updated)}
+                />
+              )}
 
-            {currentTab === 'calendar' && (
-              <ShootSchedulerView
-                shoots={shoots}
-                packing={packing}
-                settings={settings}
-                onOpenShoot={(id) => setActiveShootId(id)}
-                onAddShoot={handleAddShoot}
-                onUpdateShoot={handleUpdateShoot}
-                onDeleteShoot={handleDeleteShoot}
-              />
-            )}
+              {currentTab === 'calendar' && (
+                <ShootSchedulerView
+                  shoots={shoots}
+                  packing={packing}
+                  settings={settings}
+                  onOpenShoot={(id) => setActiveShootId(id)}
+                  onAddShoot={handleAddShoot}
+                  onUpdateShoot={handleUpdateShoot}
+                  onDeleteShoot={handleDeleteShoot}
+                />
+              )}
 
-            {currentTab === 'weather' && (
-              <WeatherForecastView
-                shoots={shoots}
-                settings={settings}
-                onUpdateSettings={(newSettings) => handleUpdateSettings({ ...settings, ...newSettings })}
-              />
-            )}
+              {currentTab === 'weather' && (
+                <WeatherForecastView
+                  shoots={shoots}
+                  settings={settings}
+                  onUpdateSettings={(newSettings) => handleUpdateSettings({ ...settings, ...newSettings })}
+                />
+              )}
 
-            {currentTab === 'gear_vault' && (
-              <GearVaultView
-                gear={gear}
-                onAddGear={handleAddGear}
-                onUpdateGear={handleUpdateGear}
-                onDeleteGear={handleDeleteGear}
-              />
-            )}
+              {currentTab === 'gear_vault' && (
+                <GearVaultView
+                  gear={gear}
+                  onAddGear={handleAddGear}
+                  onUpdateGear={handleUpdateGear}
+                  onDeleteGear={handleDeleteGear}
+                />
+              )}
 
-            {currentTab === 'moodboards' && (
-              <MoodboardsView
-                shoots={shoots}
-                moodboards={moodboards}
-                onAddMoodboardItem={handleAddMoodboardItem}
-                onDeleteMoodboardItem={handleDeleteMoodboardItem}
-                onOpenShoot={(id) => setActiveShootId(id)}
-              />
-            )}
+              {currentTab === 'moodboards' && (
+                <MoodboardsView
+                  shoots={shoots}
+                  moodboards={moodboards}
+                  onAddMoodboardItem={handleAddMoodboardItem}
+                  onDeleteMoodboardItem={handleDeleteMoodboardItem}
+                  onOpenShoot={(id) => setActiveShootId(id)}
+                />
+              )}
 
-            {currentTab === 'settings' && (
-              <SettingsView
-                settings={settings}
-                user={user}
-                onLogout={handleLogout}
-                onDeleteAccount={handleDeleteAccount}
-                onUpdateSettings={handleUpdateSettings}
-                onUpdateUser={(updated) => setUser(updated)}
-                onResetData={handleResetData}
-                onToggleTheme={handleToggleTheme}
-              />
-            )}
-          </>
-        )}
+              {currentTab === 'settings' && (
+                <SettingsView
+                  settings={settings}
+                  user={user}
+                  onLogout={handleLogout}
+                  onDeleteAccount={handleDeleteAccount}
+                  onUpdateSettings={handleUpdateSettings}
+                  onUpdateUser={(updated) => setUser(updated)}
+                  onResetData={handleResetData}
+                  onToggleTheme={handleToggleTheme}
+                />
+              )}
+            </>
+          )}
+        </Suspense>
       </main>
 
       {/* Persistent Bottom Navigation Bar */}
@@ -504,33 +579,45 @@ export default function App() {
       />
 
       {/* Alerts Bottom Sheet */}
-      <AlertsBottomSheet
-        isOpen={isAlertsSheetOpen}
-        onClose={() => setIsAlertsSheetOpen(false)}
-        alerts={activeAlerts}
-        shoots={shoots}
-        packing={packing}
-        settings={settings}
-        onDismissAlert={handleDismissAlert}
-        onOpenShoot={(id) => {
-          setIsAlertsSheetOpen(false);
-          setActiveShootId(id);
-        }}
-        onClearAll={handleClearAllAlerts}
-      />
+      {isAlertsSheetOpen && (
+        <Suspense fallback={null}>
+          <AlertsBottomSheet
+            isOpen={isAlertsSheetOpen}
+            onClose={() => setIsAlertsSheetOpen(false)}
+            alerts={activeAlerts}
+            shoots={shoots}
+            packing={packing}
+            settings={settings}
+            onDismissAlert={handleDismissAlert}
+            onOpenShoot={(id) => {
+              setIsAlertsSheetOpen(false);
+              setActiveShootId(id);
+            }}
+            onClearAll={handleClearAllAlerts}
+          />
+        </Suspense>
+      )}
 
       {/* Global Quick Modals */}
-      <ShootModal
-        isOpen={isGlobalShootModalOpen}
-        onClose={() => setIsGlobalShootModalOpen(false)}
-        onSave={handleAddShoot}
-      />
+      {isGlobalShootModalOpen && (
+        <Suspense fallback={null}>
+          <ShootModal
+            isOpen={isGlobalShootModalOpen}
+            onClose={() => setIsGlobalShootModalOpen(false)}
+            onSave={handleAddShoot}
+          />
+        </Suspense>
+      )}
 
-      <GearModal
-        isOpen={isGlobalGearModalOpen}
-        onClose={() => setIsGlobalGearModalOpen(false)}
-        onSave={handleAddGear}
-      />
+      {isGlobalGearModalOpen && (
+        <Suspense fallback={null}>
+          <GearModal
+            isOpen={isGlobalGearModalOpen}
+            onClose={() => setIsGlobalGearModalOpen(false)}
+            onSave={handleAddGear}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

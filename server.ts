@@ -3,10 +3,27 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { cinedService } from './server/cinedService';
 import { lightbagGearDb } from './server/lightbagGearDb';
+import {
+  assertSafeExternalUrl,
+  readBodyWithLimit,
+  safeFetch,
+} from './server/urlSafety';
+import { createRateLimiter } from './server/rateLimit';
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+  const MAX_TEXT_BYTES = 2 * 1024 * 1024;
+
+  const extractImageLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 20,
+  });
+  const gearDbLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 120,
+  });
 
   app.use(express.json({ limit: '15mb' }));
 
@@ -51,10 +68,17 @@ async function startServer() {
   }
 
   async function resolvePinUrl(inputUrl: string): Promise<URL> {
-    let u = new URL(inputUrl);
+    let u = await assertSafeExternalUrl(inputUrl);
     if (/pin\.it$/i.test(u.hostname)) {
-      const r = await fetch(u.href, { redirect: 'follow', headers: { 'User-Agent': UA } });
-      u = new URL(r.url);
+      const { response: r, finalUrl } = await safeFetch(u.href, {
+        headers: { 'User-Agent': UA },
+      });
+      try {
+        await r.body?.cancel();
+      } catch {
+        // ignore cancel errors
+      }
+      u = new URL(finalUrl);
     }
     return u;
   }
@@ -82,11 +106,22 @@ async function startServer() {
   }
 
   async function fromPidgets(pinId: string) {
-    const r = await fetch(`https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids=${pinId}`, {
-      headers: { 'User-Agent': UA },
-    });
-    if (!r.ok) return null;
-    const j: any = await r.json();
+    const { response: r } = await safeFetch(
+      `https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids=${encodeURIComponent(pinId)}`,
+      {
+        headers: { 'User-Agent': UA },
+      }
+    );
+    if (!r.ok) {
+      try {
+        await r.body?.cancel();
+      } catch {
+        // ignore
+      }
+      return null;
+    }
+    const buf = await readBodyWithLimit(r, MAX_TEXT_BYTES);
+    const j: any = JSON.parse(buf.toString('utf8'));
     const pin = j?.data?.[0];
     if (!pin?.images) return null;
     const sizes: any[] = Object.values(pin.images).sort((a: any, b: any) => (b.width || 0) - (a.width || 0));
@@ -98,20 +133,25 @@ async function startServer() {
   }
 
   async function fromHtml(pageUrl: string) {
-    const r = await fetch(pageUrl, {
+    const { response: r, finalUrl } = await safeFetch(pageUrl, {
       headers: { 'User-Agent': UA, 'Accept-Language': 'en' },
-      redirect: 'follow',
     });
     const type = r.headers.get('content-type') || '';
     if (type.startsWith('image/')) {
-      return { candidates: [r.url || pageUrl], title: 'Imported image' };
+      try {
+        await r.body?.cancel();
+      } catch {
+        // ignore
+      }
+      return { candidates: [finalUrl || pageUrl], title: 'Imported image' };
     }
-    const html = await r.text();
+    const buf = await readBodyWithLimit(r, MAX_TEXT_BYTES);
+    const html = buf.toString('utf8');
     const og = metaContent(html, 'og:image') || metaContent(html, 'twitter:image') || metaContent(html, 'twitter:image:src');
     const title = metaContent(html, 'og:title') || (html.match(/<title>([^<]*)<\/title>/i)?.[1] ?? '');
     const candidates: string[] = [];
     if (og && !og.includes(PINTEREST_LOGO_HASH)) {
-      const abs = new URL(og, r.url).href;
+      const abs = new URL(og, finalUrl).href;
       if (abs.includes('i.pinimg.com')) candidates.push(upgradePinimg(abs));
       candidates.push(abs);
     }
@@ -119,10 +159,19 @@ async function startServer() {
   }
 
   async function download(url: string): Promise<string | null> {
-    const r = await fetch(url, { headers: { 'User-Agent': UA, Referer: 'https://www.pinterest.com/' } });
+    const { response: r } = await safeFetch(url, {
+      headers: { 'User-Agent': UA, Referer: 'https://www.pinterest.com/' },
+    });
     const type = r.headers.get('content-type') || '';
-    if (!r.ok || !type.startsWith('image/')) return null;
-    const buf = Buffer.from(await r.arrayBuffer());
+    if (!r.ok || !type.startsWith('image/')) {
+      try {
+        await r.body?.cancel();
+      } catch {
+        // ignore
+      }
+      return null;
+    }
+    const buf = await readBodyWithLimit(r, MAX_IMAGE_BYTES);
     if (buf.length < 2000) return null;
     return `data:${type.split(';')[0]};base64,${buf.toString('base64')}`;
   }
@@ -149,7 +198,7 @@ async function startServer() {
     throw new Error('No image found at this link');
   }
 
-  app.post('/api/extract-image', async (req, res) => {
+  app.post('/api/extract-image', extractImageLimiter, async (req, res) => {
     try {
       const { url } = req.body;
       if (!url || typeof url !== 'string') {
@@ -180,6 +229,7 @@ async function startServer() {
   // ==========================================
   // UNIFIED GEAR DATABASE API (CineD + Lightbag DB)
   // ==========================================
+  app.use('/api/gear-db', gearDbLimiter);
 
   // Search cameras, lenses, lights, audio, monitors, tripods, gimbals, drones
   app.get('/api/gear-db/search', async (req, res) => {
@@ -300,31 +350,69 @@ async function startServer() {
         return res.status(400).send('Invalid URL format');
       }
 
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return res.status(400).send('Invalid URL protocol');
+      }
+
       const allowedHosts = ['databases.cined.com', 'www.cined.com', 'cined.com'];
       if (!allowedHosts.includes(parsed.hostname.toLowerCase())) {
         return res.status(403).send('Forbidden: host not permitted');
       }
 
-      const fetchRes = await fetch(imageUrl, {
+      const { response: fetchRes, finalUrl } = await safeFetch(imageUrl, {
         headers: {
           'User-Agent':
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
         },
       });
 
+      const finalHost = new URL(finalUrl).hostname.toLowerCase();
+      if (!allowedHosts.includes(finalHost)) {
+        try {
+          await fetchRes.body?.cancel();
+        } catch {
+          // ignore
+        }
+        return res.status(403).send('Forbidden: redirect host not permitted');
+      }
+
       if (!fetchRes.ok) {
+        try {
+          await fetchRes.body?.cancel();
+        } catch {
+          // ignore
+        }
         return res.status(fetchRes.status).send('Failed to fetch image');
       }
 
-      const contentType = fetchRes.headers.get('content-type') || 'image/jpeg';
-      const arrayBuffer = await fetchRes.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
+      const contentType = fetchRes.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().startsWith('image/')) {
+        try {
+          await fetchRes.body?.cancel();
+        } catch {
+          // ignore
+        }
+        return res.status(400).send('Upstream response is not an image');
+      }
+
+      const buffer = await readBodyWithLimit(fetchRes, MAX_IMAGE_BYTES);
 
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'public, max-age=604800');
       return res.send(buffer);
     } catch (err: any) {
       console.error('Error proxying CineD image:', err);
+      const msg = typeof err?.message === 'string' ? err.message : '';
+      if (msg.includes('exceeds maximum allowed size')) {
+        return res.status(413).send('Image exceeds size limit');
+      }
+      if (
+        msg.includes('not allowed') ||
+        msg.includes('Blocked hostname') ||
+        msg.includes('resolves to private')
+      ) {
+        return res.status(403).send('Forbidden image URL');
+      }
       return res.status(500).send('Image proxy error');
     }
   });

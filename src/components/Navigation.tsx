@@ -61,8 +61,15 @@ export const Navigation: React.FC<NavigationProps> = ({
           return (
             <button
               key={item.id}
+              type="button"
               id={`nav-tab-${item.id}`}
               onClick={() => onTabChange(item.id)}
+              aria-current={isActive ? 'page' : undefined}
+              aria-label={
+                item.badge && item.badge > 0
+                  ? `${item.label}, ${item.badge} active ${item.badge === 1 ? 'alert' : 'alerts'}`
+                  : item.label
+              }
               className="relative flex flex-col items-center justify-center min-w-[52px] min-h-[44px] py-1 px-1.5 rounded-full transition-all duration-150 cursor-pointer active:scale-95 group"
             >
               <div className="relative flex items-center justify-center">

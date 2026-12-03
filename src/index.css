@@ -72,6 +72,11 @@
   code, kbd, samp, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #FF2D20;
+    outline-offset: 2px;
+  }
 }
 
 @layer utilities {
